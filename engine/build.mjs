@@ -1,0 +1,51 @@
+// node engine/build.mjs episodes/<name> [--check | --stills 1.2,5,9 | --sheet]
+import fs from 'node:fs'; import path from 'node:path'; import http from 'node:http'; import { spawn, execFileSync } from 'node:child_process';
+import puppeteer from 'puppeteer-core'; import { speak, FFMPEG, SR } from './voice.mjs'; import { mix } from './sfx.mjs'; import { check } from './check.mjs'; import { letters } from './letters.mjs';
+const ROOT = path.resolve(import.meta.dirname, '..'), dir = path.resolve(process.argv[2] || ''), args = process.argv.slice(3), work = path.join(dir, 'work'), FPS = 30;
+const story = JSON.parse(fs.readFileSync(path.join(dir, 'story.json'), 'utf8')); fs.mkdirSync(work, { recursive: true });
+const { bad, warn } = check(story, dir); warn.forEach(w => console.log('note:', w));
+if (bad.length) { console.error('Not building:\n - ' + bad.join('\n - ')); process.exit(1); }
+if (args.includes('--check')) { console.log('story checks out'); process.exit(0); }
+
+fs.writeFileSync(path.join(work, 'all.sculta'), letters(story.letters) + fs.readFileSync(path.join(dir, 'props.sculta'), 'utf8'));
+execFileSync(path.join(ROOT, 'node_modules/.bin/sculta-3d'), ['eval', '--strict', '--scene', '--out', path.join(work, 'props.glb'), path.join(work, 'all.sculta')], { stdio: ['ignore', 'ignore', 'inherit'] });
+const voice = await speak(story, dir, work);
+let at = story.lead ?? 0.12;
+const beats = voice.map((v, i) => { const from = at; v.from = from; at = from + v.dur + (story.beats[i].pause ?? 0.22); return { from, to: from + v.dur, words: v.words.map(w => ({ w: w.w, at: w.at + from })) }; });
+const duration = +(beats.at(-1).to + (story.tail ?? 1.2)).toFixed(3);
+fs.writeFileSync(path.join(work, 'timeline.json'), JSON.stringify({ level: story.level, hot: story.hot, beats, duration }, null, 1));
+console.log(`${duration}s; heard back:\n  ` + voice.map(v => v.heard).join('\n  '));
+
+const types = { '.js': 'text/javascript', '.html': 'text/html', '.json': 'application/json', '.glb': 'model/gltf-binary', '.woff2': 'font/woff2' };
+const server = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': types[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
+await new Promise(r => server.listen(0, '127.0.0.1', r));
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
+let code = 0;
+try {
+  const page = await browser.newPage(); let err = '';
+  page.on('pageerror', e => err += e.message + '\n'); page.on('console', m => m.type() === 'error' && !/favicon/.test(m.location().url || '') && (err += m.text() + '\n'));
+  await page.goto(`http://127.0.0.1:${server.address().port}/engine/page.html?ep=${encodeURIComponent(path.relative(ROOT, dir))}`);
+  await page.waitForFunction('window.ready', { timeout: 60000 }).catch(() => { throw new Error('scene did not load:\n' + err); });
+  const grab = async (t, q) => Buffer.from((await page.evaluate((t, q) => window.grab(t, q), t, q)).split(',')[1], 'base64');
+  const pick = args.indexOf('--stills');
+  if (pick >= 0 || args.includes('--sheet')) {
+    const n = 18, times = pick >= 0 ? args[pick + 1].split(',').map(Number) : Array.from({ length: n }, (_, i) => +(duration * (i + .5) / n).toFixed(2));
+    const d = path.join(work, 'stills'); fs.rmSync(d, { recursive: true, force: true }); fs.mkdirSync(d);
+    for (const [i, t] of times.entries()) fs.writeFileSync(path.join(d, String(i).padStart(3, '0') + '.jpg'), await grab(t, .9));
+    const cols = Math.min(6, times.length);
+    execFileSync(FFMPEG, ['-y', '-v', 'error', '-i', path.join(d, '%03d.jpg'), '-vf', `scale=324:-1,tile=${cols}x${Math.ceil(times.length / cols)}:padding=6`, '-frames:v', '1', path.join(work, 'sheet.jpg')]);
+    console.log(path.join(work, 'sheet.jpg'), times.join(' '));
+  } else {
+    const pcm = mix(duration, voice, await page.evaluate(() => window.sounds)); fs.writeFileSync(path.join(work, 'mix.f32'), Buffer.from(pcm.buffer));
+    const out = path.join(dir, 'short.mp4'), frames = Math.round(duration * FPS);
+    const ff = spawn(FFMPEG, ['-y', '-v', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-r', String(FPS), '-i', '-', '-f', 'f32le', '-ar', String(SR), '-ac', '1', '-i', path.join(work, 'mix.f32'),
+      '-af', 'loudnorm=I=-14:TP=-1.5:LRA=9', '-ar', '48000', '-ac', '2', '-c:a', 'aac', '-b:a', '192k', '-vf', 'scale=in_range=full:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:v', 'libx264', '-preset', 'slow', '-crf', '21', '-movflags', '+faststart', '-shortest', out], { stdio: ['pipe', 'inherit', 'inherit'] });
+    const done = new Promise((r, j) => ff.on('close', c => c ? j(new Error('ffmpeg failed')) : r()));
+    for (let i = 0; i < frames; i++) { if (!ff.stdin.write(await grab(i / FPS))) await new Promise(r => ff.stdin.once('drain', r)); if (i % 300 === 0) console.log(`frame ${i}/${frames}`); }
+    ff.stdin.end(); await done;
+    fs.writeFileSync(path.join(dir, 'cover.jpg'), await grab(story.cover ?? 1.5, .92));
+    console.log(out);
+  }
+  if (err) { console.error('page errors:\n' + err); code = 1; }
+} catch (e) { console.error(e.message); code = 1; } finally { await browser.close(); server.close(); }
+process.exit(code);

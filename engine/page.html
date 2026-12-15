@@ -1,0 +1,27 @@
+<!doctype html><meta charset="utf-8">
+<style>@font-face{font-family:Barlow;font-weight:700;src:url(/node_modules/@fontsource/barlow-semi-condensed/files/barlow-semi-condensed-latin-700-normal.woff2)}body{margin:0;background:#222}canvas{height:100vh}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/","stage":"/engine/stage.js"}}</script>
+<canvas id="out" width="1080" height="1920"></canvas>
+<script type="module">
+import { createStage, tapeChunks, drawTape, drawGrain, STEP, W, H } from 'stage';
+const ep = new URLSearchParams(location.search).get('ep');
+const tl = await (await fetch(`/${ep}/work/timeline.json`)).json();
+await document.fonts.load('700 84px Barlow');
+const stage = await createStage(tl.level, `/${ep}/work/props.glb`);
+const bare = s => s.toLowerCase().replace(/[^a-z0-9.%]/g, '').replace(/\.$/, '');
+// cue(beat, 'word', nth) = the second that word is spoken. A typo fails loudly.
+const cue = (b, word, nth = 1) => { const hit = tl.beats[b].words.filter(w => bare(w.w) === bare(word))[nth - 1]; if (!hit) throw new Error(`beat ${b} never says "${word}"`); return hit.at; };
+const ep_ = await import(`/${ep}/scene.js`);
+const update = await ep_.default(stage, { beats: tl.beats, cue, duration: tl.duration });
+const chunks = tapeChunks(tl.beats), g = document.getElementById('out').getContext('2d');
+window.sounds = ep_.sounds ? ep_.sounds({ beats: tl.beats, cue }) : [];
+window.frame = t => {
+  const s = Math.floor(t * STEP + 1e-6) / STEP; stage.flicker(s); update(s);
+  stage.renderer.render(stage.scene, stage.camera);
+  g.drawImage(stage.renderer.domElement, 0, 0, W, H);
+  drawGrain(g, t);
+  drawTape(g, chunks, t, stage.look, tl.hot || []);
+};
+window.grab = (t, q = .94) => { window.frame(t); return document.getElementById('out').toDataURL('image/jpeg', q); };
+window.ready = true;
+</script>
