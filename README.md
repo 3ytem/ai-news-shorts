@@ -33,7 +33,10 @@ ln -s "$PWD" ~/.claude/skills/ai-news-shorts
 ## By hand
 
 ```bash
-models-cache/tts/bin/python engine/narrate.py episodes/<slug>   # narrator takes; save the best as voice/full.wav
+models-cache/tts/bin/python engine/narrate.py episodes/<slug> --takes 5   # record the narrator
+node engine/comp.mjs episodes/<slug>                            # join the best reading of every line
+engine/finish.sh episodes/<slug>                                # render, check everything, preview strip
+node engine/deliver.mjs episodes/<slug> "<short name>"          # copy to Downloads with title, hashtags, song ideas
 node engine/build.mjs episodes/<slug> --check                   # facts and script only
 node engine/build.mjs episodes/<slug> --sheet                   # 18 preview frames
 node engine/build.mjs episodes/<slug>                           # the video
