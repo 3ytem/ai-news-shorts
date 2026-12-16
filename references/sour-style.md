@@ -37,12 +37,15 @@ Real quotes from the AI or the investigators beat any line we could write. Look 
 - Show the real page (`engine/receipt.mjs`, then `clipping`), with the sentence highlighted.
 - Company named → its logo. Don't deface a logo.
 - End on the sting, then under a second of the lemon and the name. No lecture.
-- No strobing: keep full-screen light/dark flips under 3 a second.
+- No strobing: the build counts light/dark flips and warns above 3 a second. A single blackout is scarier than a flicker anyway.
+- Spray lettering is Rubik Wet Paint. The user found the earlier graffiti font hard to read, so anything sprayed must be readable in half a second.
+- In dark 3D rooms, keep the spotlight low (about 60) or the print pass turns it all white, and give faces some `emissive` so they show.
 - Spray over anything light needs `edge: INK` or it can't be read.
 
 ## Voice and sound
 
 - **Narrator:** one fixed voice, `assets/narrator.wav` (synthetic): a calm, low man, like a late-night true crime host. The user called the first, high and hyped one annoying. `models-cache/tts/bin/python engine/narrate.py episodes/<slug>` makes takes of the whole script in that voice. Pick the one that reads the script exactly, with pitch near 105 Hz, and save it as `voice/full.wav`. `"voice": {"tempo": 1.05}` in `story.json` tightens it. The user's own recording as `voice/full.m4a` works the same way.
+- **Lots of sound effects.** The user asked for more, twice. Every transition makes its own noise automatically; on top of that give each slam, spray, object and camera move a sound, and layer two or three on the big hits. For creepy parts: `heart breath whisper murmur creak hinge sting static fall drip`, plus `"bed": {"dread": 0.12}` for dark air with no beat or tune. Then leave one moment nearly silent so it lands.
 - **No music.** The user had the song removed. Sound effects only, and real silence around the line that matters most. (`engine/music.mjs` still exists if they ever ask.)
 - The user's sound library goes in `sounds/` (see its README) and overrides the generated effects.
 - Keep the voice over 9 dB above the rest; the build prints it. `--audio` redoes sound only, in seconds.

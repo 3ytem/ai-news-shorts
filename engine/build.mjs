@@ -34,7 +34,7 @@ try {
   const grab = async (t, q) => Buffer.from((await page.evaluate((t, q) => window.grab(t, q), t, q)).split(',')[1], 'base64');
   const pick = args.indexOf('--stills');
   if (pick >= 0 || args.includes('--sheet')) {
-    const n = 18, times = pick >= 0 ? args[pick + 1].split(',').map(Number) : Array.from({ length: n }, (_, i) => +(duration * (i + .5) / n).toFixed(2));
+    const n = Number(args[args.indexOf("--sheet") + 1]) || 18, times = pick >= 0 ? args[pick + 1].split(',').map(Number) : Array.from({ length: n }, (_, i) => +(duration * (i + .5) / n).toFixed(2));
     const d = path.join(work, 'stills'); fs.rmSync(d, { recursive: true, force: true }); fs.mkdirSync(d);
     for (const [i, t] of times.entries()) fs.writeFileSync(path.join(d, String(i).padStart(3, '0') + '.jpg'), await grab(t, .9));
     const cols = Math.min(6, times.length);
@@ -52,7 +52,11 @@ try {
       '-af', `volume=${(-14 - lufs).toFixed(2)}dB,alimiter=limit=0.75:level=disabled`, '-ar', '48000', '-ac', '2', '-c:a', 'aac', '-b:a', '192k', '-vf', 'scale=in_range=full:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:v', 'libx264', '-preset', 'slow', '-crf', '22', '-maxrate', '12M', '-bufsize', '24M', '-movflags', '+faststart', '-shortest', part], { stdio: ['pipe', 'inherit', 'inherit'] });
     ff.stdin.on('error', () => {}); const done = new Promise((r, j) => ff.on('close', c => c ? j(new Error('ffmpeg failed')) : r()));
     for (let i = 0; i < frames; i++) { if (!ff.stdin.write(await grab(i / FPS))) await new Promise(r => ff.stdin.once('drain', r)); if (i % 300 === 0) console.log(`frame ${i}/${frames}`); }
-    ff.stdin.end(); await done; fs.renameSync(part, out);
+    ff.stdin.end(); await done;
+    const lum = execFileSync(FFMPEG, ['-v', 'error', '-i', part, '-vf', 'scale=1:1,format=gray', '-f', 'rawvideo', '-'], { maxBuffer: 1 << 26 }), flips = []; let last = lum[0], way = 0;
+    for (let i = 0; i < lum.length; i++) { const d = lum[i] - last; if (Math.abs(d) >= 50 && Math.sign(d) !== way) { flips.push(i / FPS); way = Math.sign(d); last = lum[i]; } else if (Math.sign(d) === way) last = lum[i]; }
+    const worst = flips.find((t, i) => flips[i + 3] !== undefined && flips[i + 3] - t < 1); console.log(worst === undefined ? 'no strobing' : `STROBING around ${worst.toFixed(1)}s: more than 3 light/dark flips in a second can trigger seizures. Fix it before posting.`);
+    fs.renameSync(part, out);
     fs.writeFileSync(path.join(dir, 'cover.jpg'), await grab(story.cover ?? 1.5, .92));
     console.log(out);
   }

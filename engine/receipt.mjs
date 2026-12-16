@@ -8,7 +8,7 @@ try {
   const r = await p.goto(url, { waitUntil: 'networkidle2', timeout: 60000 }); console.log('status', r.status(), await p.title());
   const box = await p.evaluate(words => {
     const flat = s => s.replace(/\s+/g, ' ');
-    const el = [...document.querySelectorAll('p,li,td,h1,h2,h3,figcaption')].filter(e => flat(e.textContent).includes(words)).sort((a, b) => a.textContent.length - b.textContent.length)[0];
+    const el = [...document.querySelectorAll('p,li,td,h1,h2,h3,figcaption,pre,code,blockquote,div,span')].filter(e => flat(e.textContent).includes(words)).sort((a, b) => a.textContent.length - b.textContent.length)[0];
     if (!el) return null;
     // Find the words across text nodes and report their line boxes.
     const nodes = []; const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); while (w.nextNode()) nodes.push(w.currentNode);

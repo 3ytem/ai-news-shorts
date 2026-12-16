@@ -1,7 +1,7 @@
 <!doctype html><meta charset="utf-8">
 <style>
 @font-face{font-family:"Archivo Black";src:url(/node_modules/@fontsource/archivo-black/files/archivo-black-latin-400-normal.woff2)}
-@font-face{font-family:"Sedgwick Ave Display";src:url(/node_modules/@fontsource/sedgwick-ave-display/files/sedgwick-ave-display-latin-400-normal.woff2)}
+@font-face{font-family:"Rubik Wet Paint";src:url(/node_modules/@fontsource/rubik-wet-paint/files/rubik-wet-paint-latin-400-normal.woff2)}
 @font-face{font-family:Silkscreen;src:url(/node_modules/@fontsource/silkscreen/files/silkscreen-latin-400-normal.woff2)}
 @font-face{font-family:B612;font-weight:400;src:url(/node_modules/@fontsource/b612-mono/files/b612-mono-latin-400-normal.woff2)}
 @font-face{font-family:B612;font-weight:700;src:url(/node_modules/@fontsource/b612-mono/files/b612-mono-latin-700-normal.woff2)}
@@ -9,9 +9,9 @@ body{margin:0;background:#000}canvas{height:100vh}</style>
 <script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/","signal":"/engine/signal.js","sour":"/engine/sour.js"}}</script>
 <canvas id="out" width="1080" height="1920"></canvas>
 <script type="module">
-import { createStage, makeInk, sheet, zine, lemon, label, paper, clamp, W, H, INK, BONE, LIME } from 'sour'; import { tapeChunks } from '/engine/stage.js';
+import { createStage, makeInk, turn, sheet, zine, lemon, label, paper, clamp, W, H, INK, BONE, LIME } from 'sour'; import { tapeChunks } from '/engine/stage.js';
 const ep = new URLSearchParams(location.search).get('ep'), tl = await (await fetch(`/${ep}/work/timeline.json`)).json();
-await Promise.all(['80px "Archivo Black"', '80px "Sedgwick Ave Display"', '20px Silkscreen', '700 30px B612', '400 30px B612'].map(f => document.fonts.load(f)));
+await Promise.all(['80px "Archivo Black"', '80px "Rubik Wet Paint"', '20px Silkscreen', '700 30px B612', '400 30px B612'].map(f => document.fonts.load(f)));
 const stage = await createStage('sour', `/${ep}/work/props.glb`), ink = makeInk(), out = document.getElementById('out').getContext('2d');
 const image = src => new Promise((r, j) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => j(new Error('missing image ' + src)); i.src = src; });
 stage.icon = async (name, color = '#fff') => image('data:image/svg+xml,' + encodeURIComponent((await (await fetch(`/node_modules/@lobehub/icons-static-svg/icons/${name}.svg`)).text()).replaceAll('currentColor', color).replace(/height="1em"/, 'height="512"').replace(/width="1em"/, 'width="512"')));
@@ -28,7 +28,10 @@ const paint = (g, s, t) => { g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1
 function picture(g, t) { // each shot may bring `via: [transition, seconds, options]`, centred on its first frame
   for (let i = 1; i < shots.length; i++) { const v = shots[i].via; if (!v) continue; const [fn, d, o, lead = .5] = v, a = shots[i].from - d * lead, k = (t - a) / d; if (k > 0 && k < 1) { paint(ga, shots[i - 1], t); paint(gb, shots[i], t); g.save(); fn(g, A, B, k, typeof o === 'function' ? o(t) : o); g.restore(); return; } }
   paint(g, shots.findLast(s => t >= s.from) || shots[0], t); }
-window.sounds = mod.sounds ? mod.sounds({ ...ctx, shots }) : []; window.music = mod.music ? mod.music(ctx) : null;
+// Every transition has a sound of its own, so no cut is ever silent. An episode can switch this off with `export const autoSound = false`.
+const CUT = { hole: [['suck', .55, -.5], ['boom', .35, 0]], shatter: [['shatter', .5, -.3], ['debris', .4, 0]], tear: [['tear', .65, -.45], ['flutter', .3, 0]], flood: [['rattle', .3, -.6], ['spray', .7, -.45], ['spray', .5, -.1]], line: [['shutdown', .4, -.5], ['zap', .4, 0]], mosaic: [['bits', .45, -.5]], blades: [['rotor', .5, -.5], ['whoosh', .4, -.3]], strips: [['rip', .45, -.4], ['snip', .4, -.1]] };
+const names = new Map(Object.entries(turn).map(([k, f]) => [f, k])), auto = mod.autoSound === false ? [] : shots.flatMap((s, i) => s.via ? (CUT[names.get(s.via[0])] || []).map(([type, gain, off], j) => ({ at: s.from + off * s.via[1], type, gain, pan: ((i + j) % 3 - 1) * .35 })) : []);
+window.sounds = [...auto, ...(mod.sounds ? mod.sounds({ ...ctx, shots }) : [])]; console.info('sounds', window.sounds.length); window.music = mod.music ? mod.music(ctx) : null;
 window.frame = t => { const N = window.draft ? 1 : 3; out.globalAlpha = 1; for (let s = 0; s < N; s++) { picture(gf, Math.max(0, t + (s / N - .33) / 60)); out.globalAlpha = 1 / (s + 1); out.drawImage(F, 0, 0); } out.globalAlpha = 1; over?.(out, t); if (t < (tl.beats.at(-1).to + .25)) zine(out, chunks, t, tl.alarm || []); };
 window.grab = (t, q = .94) => { window.frame(t); return document.getElementById('out').toDataURL('image/jpeg', q); };
 window.ready = true;

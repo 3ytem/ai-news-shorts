@@ -5,7 +5,7 @@ import * as THREE from 'three';
 export * from './signal.js';
 import { clamp, lerp, prog, ease, hash } from './signal.js';
 export const W = 1080, H = 1920, LIME = '#d4ff1f', BONE = '#f1ece0', INK = '#0b0b0b', RED = '#ff2b2b';
-export const TYPE = '"Archivo Black"', HAND = '"Sedgwick Ave Display"', PIXEL = 'Silkscreen';
+export const TYPE = '"Archivo Black"', HAND = '"Rubik Wet Paint"', PIXEL = 'Silkscreen';
 export const sheet = (w = W, h = H) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const boil = (t, fps = 8) => Math.floor(t * fps);
 
@@ -50,9 +50,9 @@ export function spray(g, pts, k, { color = LIME, width = 34, seed = 1, drips = 2
   for (let i = 0; i < n; i += 1) for (let j = 0; j < 7; j++) { const a = hash(i * 13 + j + seed) * 6.283, r = width * (.42 + hash(i * 5 + j * 3 + seed) ** 2 * 1.1), s = 1 + hash(i + j * 9 + seed) * 4.2; g.globalAlpha = .75 - r / width * .38; g.fillRect(P[i][0] + Math.cos(a) * r, P[i][1] + Math.sin(a) * r, s, s); }
   g.globalAlpha = .96; for (let d = 0; d < drips; d++) { const i = Math.floor(P.length * (.2 + .65 * hash(d * 3 + seed))), q = clamp((k * P.length - i) / P.length * 2.2); if (q <= 0) continue; const L = width * (1.4 + hash(d + seed) * 3) * q; g.lineWidth = width * .17; g.beginPath(); g.moveTo(P[i][0], P[i][1]); g.lineTo(P[i][0], P[i][1] + L); g.stroke(); g.beginPath(); g.arc(P[i][0], P[i][1] + L, width * .13, 0, 7); g.fill(); } g.restore(); }
 // Graffiti lettering, written on from left to right.
-export function tag(g, text, x, y, size, k, { color = LIME, rot = -.05, seed = 1, drips = 3, edge = null } = {}) {
-  if (k <= 0) return; g.save(); g.translate(x, y); g.rotate(rot); g.font = `${size}px ${HAND}`; g.textAlign = 'center'; g.textBaseline = 'middle'; const w = g.measureText(text).width, front = -w / 2 - size * .3 + (w + size * .6) * clamp(k);
-  g.save(); g.beginPath(); g.rect(-w / 2 - size, -size * 1.5, front + w / 2 + size, size * 3); g.clip(); g.lineJoin = 'round'; if (edge) { g.strokeStyle = edge; g.lineWidth = size * .2; g.strokeText(text, 0, 0); } g.fillStyle = g.strokeStyle = color; g.lineWidth = size * .045; g.strokeText(text, 0, 0); g.fillText(text, 0, 0);
+export function tag(g, text, x, y, size, k, { color = LIME, rot = -.04, seed = 1, drips = 2, edge = null } = {}) {
+  if (k <= 0) return; g.save(); g.translate(x, y); g.rotate(rot); size *= .82; g.font = `${size}px ${HAND}`; g.textAlign = 'center'; g.textBaseline = 'middle'; if (g.measureText(text).width > 960) { size *= 960 / g.measureText(text).width; g.font = `${size}px ${HAND}`; } const w = g.measureText(text).width, front = -w / 2 - size * .3 + (w + size * .6) * clamp(k);
+  g.save(); g.beginPath(); g.rect(-w / 2 - size, -size * 1.5, front + w / 2 + size, size * 3); g.clip(); g.lineJoin = 'round'; if (edge) { g.strokeStyle = edge; g.lineWidth = size * .2; g.strokeText(text, 0, 0); } g.fillStyle = g.strokeStyle = color; g.fillText(text, 0, 0);
   for (let i = 0; i < w / 4; i++) { const px = (hash(i + seed) - .5) * w * 1.04, py = (hash(i * 3 + seed) - .5) * size * 1.15, s = 1 + hash(i * 7 + seed) * 4; g.globalAlpha = .7; g.fillRect(px, py, s, s); }
   g.globalAlpha = 1; for (let d = 0; d < drips; d++) { const px = (hash(d * 5 + seed) - .5) * w * .8, L = size * (.25 + hash(d + seed) * .6) * clamp((k - .5) * 2); g.fillRect(px, size * .18, size * .035, L); g.beginPath(); g.arc(px + size * .017, size * .18 + L, size * .032, 0, 7); g.fill(); } g.restore(); g.restore(); }
 // Cut-out label, like a zine caption.
