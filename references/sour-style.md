@@ -51,6 +51,7 @@ Set `"pace": {"comma": 0.1, "stop": 0.2}` in every `story.json`. Speech models p
 ## Voice and sound
 
 - **Narrator:** one fixed voice, `assets/narrator.wav` (synthetic): a calm, low man, like a late-night true crime host. The user called the first, high and hyped one annoying. `models-cache/tts/bin/python engine/narrate.py episodes/<slug>` makes takes of the whole script in that voice. Pick the one that reads the script exactly, with pitch near 105 Hz, and save it as `voice/full.wav`. `"voice": {"tempo": 1.05}` in `story.json` tightens it. The user's own recording as `voice/full.m4a` works the same way.
+- A beat with `"fx": "strange"` gets an inhuman double voice. Use it for words the AI itself made up or wrote, once per video at most.
 - **Lots of sound effects.** The user asked for more, twice. Every transition makes its own noise automatically; on top of that give each slam, spray, object and camera move a sound, and layer two or three on the big hits. For creepy parts: `heart breath whisper murmur creak hinge sting static fall drip`, plus `"bed": {"dread": 0.12}` for dark air with no beat or tune. Then leave one moment nearly silent so it lands.
 - **No music.** The user had the song removed. Sound effects only, and real silence around the line that matters most. (`engine/music.mjs` still exists if they ever ask.)
 - The user's sound library goes in `sounds/` (see its README) and overrides the generated effects.

@@ -63,6 +63,11 @@ function fullTake(story, file, work) {
   let n = 0; const beats = story.beats.map(b => { const c = (b.show || b.say).split(/\s+/).filter(w => norm(w)).length, ws = words.slice(n, n += c); return { from: ws[0].at, words: ws }; });
   return pace(story, { pcm, dur, heard, beats: beats.map((b, i) => ({ ...b, to: beats[i + 1] ? beats[i + 1].from - .05 : dur })) });
 }
+// beat.fx "strange": the same words, with a lower copy underneath and a thin one trailing behind. For lines that shouldn't sound human.
+function strange(pcm, a, b) {
+  const n = Math.min(b, pcm.length) - a, dry = pcm.slice(a, a + n), shift = r => { const out = new Float32Array(n), g = 2400; for (let o = 0; o < n; o += g / 2) for (let i = 0; i < g && o + i < n; i++) { const p = o + i * r, k = p | 0, f = p - k; out[o + i] += ((dry[k] || 0) * (1 - f) + (dry[k + 1] || 0) * f) * .5 * (1 - Math.cos(2 * Math.PI * i / g)); } return out; };
+  const low = shift(.72), high = shift(1.5), d = Math.round(.085 * SR); for (let i = 0; i < n; i++) { const e = Math.min(1, i / 600, (n - i) / 600); pcm[a + i] = dry[i] * (1 - e) + e * (dry[i] * .5 + low[i] * .75 + (i > d ? high[i - d] * .16 : 0)) * (.9 + .1 * Math.sin(i / SR * 2 * Math.PI * 31)); }
+}
 // Speech models pause at random. This resets every silence to a length chosen on purpose:
 // story.pace { comma, stop } for inside a beat, beat.pause for the gap after a beat, beat.stop to slow one beat's sentences down.
 function pace(story, v) {
@@ -74,6 +79,9 @@ function pace(story, v) {
   const pcm = new Float32Array(out.reduce((s, x) => s + x.length, 0)); let o = 0; for (const x of out) { pcm.set(x, o); o += x.length; }
   const shift = at => at - moves.reduce((s, [b, d]) => s + (at * SR >= b - SR * .045 ? d : 0), 0) / SR, beats = v.beats.map(b => ({ words: b.words.map(w => ({ w: w.w, at: Math.max(0, +shift(w.at).toFixed(3)) })) })), dur = pcm.length / SR;
   beats.forEach((b, i) => { b.from = b.words[0].at; b.to = i < beats.length - 1 ? Math.max(b.words.at(-1).at + .1, shift(v.beats[i + 1].from) - (story.beats[i].pause ?? .3)) : dur; });
+  // Made-up words can't be recognised, so spread them over the beat by length.
+  story.beats.forEach((b, i) => { if (b.fx !== 'strange') return; const B = beats[i], len = w => norm(w.w).length + 1.5, sum = B.words.reduce((s, w) => s + len(w), 0); let t = B.from; for (const w of B.words) { w.at = +t.toFixed(3); t += len(w) / sum * (B.to - .05 - B.from); } });
+  story.beats.forEach((b, i) => { if (b.fx === 'strange') strange(pcm, Math.round((beats[i].from - .03) * SR), Math.round((beats[i].to + .05) * SR)); });
   console.log(`pacing: ${v.dur.toFixed(1)}s → ${dur.toFixed(1)}s`); return { ...v, pcm, dur, beats };
 }
 export async function speak(story, dir, work) {
