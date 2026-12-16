@@ -28,13 +28,19 @@ function wordTimes(wav, text, dur) {
   const times = words.map(w => { const at = acc / total * dur; acc += weight(w); return { w, at, hit: false }; });
   let heard = '';
   if (fs.existsSync(WHISPER)) {
-    const base = wav.replace(/\.wav$/, '.asr');
-    execFileSync('whisper-cli', ['-m', WHISPER, '-f', wav, '-dtw', 'base.en', '-ojf', '-of', base, '-np', '-nfa'], { stdio: 'ignore' });
-    const toks = JSON.parse(fs.readFileSync(base + '.json')).transcription.flatMap(x => x.tokens).filter(t => !t.text.startsWith('[_') && t.t_dtw >= 0), seg = [];
-    for (const t of toks) { if (t.text.includes('%')) seg.push({ text: 'percent', mid: t.t_dtw / 100 }); else if (/^\s/.test(t.text) || !seg.length) seg.push({ text: t.text, mid: t.t_dtw / 100 }); else seg.at(-1).text += t.text; }
+    const seg = [], raw16 = fs.readFileSync(wav).subarray(44), pcm16 = new Int16Array(raw16.buffer.slice(raw16.byteOffset, raw16.byteOffset + (raw16.length & ~1)));
+    const loudAt = t => { let s = 0; const i = Math.round(t * 16000); for (let k = i; k < i + 320 && k < pcm16.length; k++) s += (pcm16[k] / 32768) ** 2; return Math.sqrt(s / 320); };
+    // The recogniser works in 30 s windows and its word times drift after the first one, so feed it short pieces cut inside pauses.
+    const cuts = [0]; while (dur - cuts.at(-1) > 24) { let best = null; for (let t = cuts.at(-1) + 22; t > cuts.at(-1) + 9; t -= .02) { let q = 0; while (q < .5 && loudAt(t - q) < .012) q += .02; if (q >= .16 && (!best || q > best.q + .1)) best = { t: t - q / 2, q }; } cuts.push(best ? best.t : cuts.at(-1) + 22); }
+    for (const [i, from] of cuts.entries()) {
+      const to = cuts[i + 1] ?? dur, base = wav.replace(/\.wav$/, `.asr${i}`), piece = base + '.wav';
+      execFileSync(FFMPEG, ['-y', '-v', 'error', '-i', wav, '-af', `atrim=${from.toFixed(3)}:${to.toFixed(3)},asetpts=PTS-STARTPTS,apad=pad_dur=0.3`, '-ar', '16000', '-ac', '1', piece]);
+      execFileSync('whisper-cli', ['-m', WHISPER, '-f', piece, '-dtw', 'base.en', '-ojf', '-of', base, '-np', '-nfa'], { stdio: 'ignore' });
+      let fresh = true; for (const t of JSON.parse(fs.readFileSync(base + '.json')).transcription.flatMap(x => x.tokens).filter(t => !t.text.startsWith('[_') && t.t_dtw >= 0)) { const mid = from + t.t_dtw / 100; if (t.text.includes('%')) seg.push({ text: 'percent', mid }); else if (/^\s/.test(t.text) || fresh) seg.push({ text: t.text, mid }); else seg.at(-1).text += t.text; fresh = false; }
+    }
     heard = seg.map(s => s.text.trim()).join(' ');
     // The model marks the middle of a word. Its start is the last quiet moment before that, or halfway back to the previous word.
-    const raw = fs.readFileSync(wav).subarray(44), amp = new Int16Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + (raw.length & ~1))), level = t => { let s = 0; const i = Math.round(t * 16000); for (let k = i; k < i + 320 && k < amp.length; k++) s += (amp[k] / 32768) ** 2; return Math.sqrt(s / 320); };
+    const level = loudAt;
     seg.forEach((w, i) => { const prev = i ? seg[i - 1].mid : -.3; let at = null; for (let t = w.mid - .02; t > Math.max(0, prev + .04); t -= .01) if (level(t) < .012) { at = t + .02; break; } w.at = Math.max(0, at ?? w.mid - Math.min(.13, (w.mid - prev) * .5)); });
     let j = 0;
     for (const t of times) for (let k = j; k < Math.min(seg.length, j + 5); k++)
@@ -80,8 +86,12 @@ function pace(story, v) {
   const shift = at => at - moves.reduce((s, [b, d]) => s + (at * SR >= b - SR * .045 ? d : 0), 0) / SR, beats = v.beats.map(b => ({ words: b.words.map(w => ({ w: w.w, at: Math.max(0, +shift(w.at).toFixed(3)) })) })), dur = pcm.length / SR;
   beats.forEach((b, i) => { b.from = b.words[0].at; b.to = i < beats.length - 1 ? Math.max(b.words.at(-1).at + .1, shift(v.beats[i + 1].from) - (story.beats[i].pause ?? .3)) : dur; });
   // Made-up words can't be recognised, so spread them over the beat by length.
-  story.beats.forEach((b, i) => { if (b.fx !== 'strange') return; const B = beats[i], len = w => norm(w.w).length + 1.5, sum = B.words.reduce((s, w) => s + len(w), 0); let t = B.from; for (const w of B.words) { w.at = +t.toFixed(3); t += len(w) / sum * (B.to - .05 - B.from); } });
+  story.beats.forEach((b, i) => { if (!b.madeUp) return; const B = beats[i], len = w => norm(w.w).length + 1.5, sum = B.words.reduce((s, w) => s + len(w), 0); let t = B.from; for (const w of B.words) { w.at = +t.toFixed(3); t += len(w) / sum * (B.to - .05 - B.from); } });
   story.beats.forEach((b, i) => { if (b.fx === 'strange') strange(pcm, Math.round((beats[i].from - .03) * SR), Math.round((beats[i].to + .05) * SR)); });
+  const voiced = t => { let m = 0; for (let q = 0; q < .16; q += .02) { let s = 0; const i = Math.round((t + q) * SR); for (let k = i; k < i + 960 && k < pcm.length; k++) s += pcm[k] ** 2; m = Math.max(m, Math.sqrt(s / 960)); } return m > .03; };
+  const lost = beats.flatMap((b, i) => story.beats[i].madeUp ? [] : b.words.filter(w => !voiced(w.at)).map(w => `${w.w}@${w.at.toFixed(1)}`)); console.log(lost.length ? `OUT OF SYNC: ${lost.length} words start in silence: ${lost.slice(0, 8).join(' ')}` : 'captions in sync');
+  // A small word that takes far too long is the narrator tripping over it.
+  const trips = beats.flatMap((b, i) => story.beats[i].madeUp ? [] : b.words.slice(0, -1).flatMap((w, k) => { const long = b.words[k + 1].at - w.at, n = norm(w.w).length, digits = /\d|^[A-Z]{2,}/.test(w.w); return !digits && !/[.,?!:;]["”]?$/.test(w.w) && long > .36 + n * .07 ? [`"${w.w} ${b.words[k + 1].w}" (${long.toFixed(2)}s)`] : []; })); console.log(trips.length ? `VOICE STUMBLES at ${trips.join(', ')}: try another take` : 'voice is smooth');
   console.log(`pacing: ${v.dur.toFixed(1)}s → ${dur.toFixed(1)}s`); return { ...v, pcm, dur, beats };
 }
 export async function speak(story, dir, work) {
