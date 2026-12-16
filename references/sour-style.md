@@ -6,7 +6,7 @@ The user's brief: "pretty punk... ascii pixel art etc the whole nine yards, graf
 
 ## Every video gets its own world
 
-The user's words: "make sure they differ", "visuals need more work, its kinda falling off". What stays the same is the lemon, the fonts, lime and red, the print texture and the captions. Everything else should be new. Used so far: city and drones (stopping), server room (agents), hospital-dark room (permadeath), reading thoughts (gaberil), Watch Dogs-like surveillance city (watched), alarm box at night (alarm), chess board and coins (chess), toy car and crayon drawings (carpool), TV quiz show with red curtains (quiz). Add yours to this list.
+The user's words: "make sure they differ", "visuals need more work, its kinda falling off". What stays the same is the lemon, the fonts, lime and red, the print texture and the captions. Everything else should be new. Used so far: city and drones (stopping), server room (agents), hospital-dark room (permadeath), reading thoughts (gaberil), Watch Dogs-like surveillance city (watched), alarm box at night (alarm), chess board and coins (chess), toy car and crayon drawings (carpool), TV quiz show with red curtains (quiz), cursed VHS tape and a wall of old TVs (tape). Add yours to this list.
 
 A prop floating in a black void looks unfinished. Give it the story's own backdrop (the quiz show puts its curtains behind every object). Best of all is **acting**: the little pixel critter creeping toward the right button and then leaping back on the wrong one says more than any label.
 
@@ -81,5 +81,7 @@ Set `"pace": {"comma": 0.1, "stop": 0.2}` in every `story.json`. Speech models p
 - `slam` (big word landing on a moment), `typed`, `sprite`, `signoff`, `badge`, and `foley(list)` for sounds (`p` one, `many` a run, `spray`).
 - Models face +X and +Y is screen right. The camera at `az: 90` looks straight at their face. `letters` and `logos` from `story.json` face sideways: turn them `rotation.y = Math.PI / 2`.
 - `stage.frameOf(object)` gives where a 3D thing is on screen, for pinning a label to it. A label that is meant to overlap takes `{loose: true}`.
+- A critter's eye goes right through its head. When one faces away, hide the pupil and paint the eye its body colour (see `eyeOf` in the tape episode).
+- The `strange` voice is easily buried: keep slams off those words and put the sting just after them. Then check the transcription still hears the line.
 - A wrong sound name stops the render; the list is in `engine/sfx.mjs`.
  `cue(beat, 'word', nth)` gives the moment a word is said.
