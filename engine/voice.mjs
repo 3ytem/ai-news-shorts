@@ -61,7 +61,20 @@ function fullTake(story, file, work) {
   fs.writeFileSync(wav + '.f32', Buffer.from(pcm.buffer, pcm.byteOffset, pcm.byteLength)); execFileSync(FFMPEG, ['-y', '-v', 'error', '-f', 'f32le', '-ar', String(SR), '-ac', '1', '-i', wav + '.f32', '-ar', '16000', wav]);
   const dur = pcm.length / SR, { words, heard } = wordTimes(wav, story.beats.map(b => b.show || b.say).join(' '), dur);
   let n = 0; const beats = story.beats.map(b => { const c = (b.show || b.say).split(/\s+/).filter(w => norm(w)).length, ws = words.slice(n, n += c); return { from: ws[0].at, words: ws }; });
-  return { pcm, dur, heard, beats: beats.map((b, i) => ({ ...b, to: beats[i + 1] ? beats[i + 1].from - .05 : dur })) };
+  return pace(story, { pcm, dur, heard, beats: beats.map((b, i) => ({ ...b, to: beats[i + 1] ? beats[i + 1].from - .05 : dur })) });
+}
+// Speech models pause at random. This resets every silence to a length chosen on purpose:
+// story.pace { comma, stop } for inside a beat, beat.pause for the gap after a beat, beat.stop to slow one beat's sentences down.
+function pace(story, v) {
+  if (!story.pace) return v; const hop = 240, quiet = []; let run = 0; const N = Math.floor(v.pcm.length / hop);
+  for (let i = 0; i <= N; i++) { let s = 0; if (i < N) for (let k = i * hop; k < (i + 1) * hop; k++) s += v.pcm[k] ** 2; if (i < N && Math.sqrt(s / hop) < .013) run++; else { if (run * hop / SR >= .07 && i < N && i - run > 0) quiet.push([(i - run) * hop, i * hop]); run = 0; } }
+  const all = v.beats.flatMap((b, bi) => b.words.map((w, wi) => ({ ...w, bi, last: wi === b.words.length - 1 }))), keep = [], out = []; let cut = 0; const moves = [];
+  for (const [a, b] of quiet) { const t = (a + b) / 2 / SR; let k = all.findLastIndex(w => w.at < t - .03); if (k < 0) continue; const w = all[k], beat = story.beats[w.bi], end = /[.?!:]["”]?$/.test(w.w), want = w.last ? beat.pause ?? .3 : end ? beat.stop ?? story.pace.stop ?? .22 : /[,;]$/.test(w.w) ? story.pace.comma ?? .12 : Math.min(.06, (b - a) / SR); keep.push({ a, b, want: Math.round(want * SR) }); }
+  let pos = 0; for (const q of keep) { const half = Math.min(q.b - q.a, q.want) >> 1; out.push(v.pcm.slice(pos, q.a + half), new Float32Array(Math.max(0, q.want - half * 2))); pos = q.b - half; moves.push([q.b, (q.b - q.a) - q.want]); } out.push(v.pcm.slice(pos));
+  const pcm = new Float32Array(out.reduce((s, x) => s + x.length, 0)); let o = 0; for (const x of out) { pcm.set(x, o); o += x.length; }
+  const shift = at => at - moves.reduce((s, [b, d]) => s + (at * SR >= b - SR * .045 ? d : 0), 0) / SR, beats = v.beats.map(b => ({ words: b.words.map(w => ({ w: w.w, at: Math.max(0, +shift(w.at).toFixed(3)) })) })), dur = pcm.length / SR;
+  beats.forEach((b, i) => { b.from = b.words[0].at; b.to = i < beats.length - 1 ? Math.max(b.words.at(-1).at + .1, shift(v.beats[i + 1].from) - (story.beats[i].pause ?? .3)) : dur; });
+  console.log(`pacing: ${v.dur.toFixed(1)}s → ${dur.toFixed(1)}s`); return { ...v, pcm, dur, beats };
 }
 export async function speak(story, dir, work) {
   const take = ['wav', 'm4a', 'mp3'].map(e => path.join(dir, 'voice', 'full.' + e)).find(f => fs.existsSync(f));

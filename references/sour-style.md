@@ -31,6 +31,12 @@ The user wants **scary and true**, and says what could go wrong, not what's usef
 
 Real quotes from the AI or the investigators beat any line we could write. Look for them in the primary source, quote them word for word, and show where they came from.
 
+**Say how strange it is.** The user wants viewers reminded that this is artificial intelligence, a computer program, and that it's weird for one to think like this. Say it plainly once or twice ("why is a machine checking its emotions?"), right next to the quote, without claiming it feels anything.
+
+## Pacing
+
+Set `"pace": {"comma": 0.1, "stop": 0.2}` in every `story.json`. Speech models pause at random (0.3 to 0.7 s), which the user noticed as "weird pacing"; this resets every silence. Then choose the few long ones yourself with `pause` on a beat: about 0.3 normally, 0.5 to 0.7 only just before or after the line that should land. Keep shot lengths even too: nothing over about 2 seconds unless it's the quiet moment.
+
 ## Rules
 
 - Numbers are counted things (100 pixel eyes, 29 open), flat to camera, never torn or covered.

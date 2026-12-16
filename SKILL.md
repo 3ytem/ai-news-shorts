@@ -25,7 +25,7 @@ Read `references/levels.md` before writing. Default to **intermediate** when the
 
 ## Making an episode
 
-1. **Find the story.** Search the last few days. Roundup blogs are only for leads. Offer the user 3 options with a one-line angle each, unless they already picked one or asked you to just go.
+1. **Find the story.** Search the last few days. Roundup blogs are only for leads. **Then stop and ask.** Pitch 3 checked options (what happened, why it's creepy, how sure the source is) and say which you'd pick. Don't write, record or build anything until the user chooses one; they asked for this directly. Only skip it when their message already names the story. Changes to an existing video don't need it.
 2. **Read the primary source and photograph it.** `node engine/receipt.mjs <url> "<exact words>" episodes/<slug>/receipts/<name>.png` saves the real page with the sentence located, for showing on screen. It fails if the words aren't there, which is also a quote check.
    Read it properly (system card, paper, filing, company post). Find the surprising detail and also whatever cuts against it. If a number only exists in secondary coverage, don't use it.
 3. **Pick the metaphor.** Turn the claim into something that can physically happen in the city. "Ignores warnings" became a drone flying through a laser gate. If the scene would still make sense with a different story's voiceover, it's the wrong metaphor.

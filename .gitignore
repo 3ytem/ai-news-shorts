@@ -7,3 +7,4 @@ sounds/*
 episodes/*/voice/take*
 # finished videos stay off GitHub until they are on YouTube
 episodes/*/short.mp4
+episodes/*/voice/old/
