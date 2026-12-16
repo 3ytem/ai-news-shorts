@@ -54,15 +54,15 @@ function wordTimes(wav, text, dur) {
       i = e;
     }
   }
-  return { words: times.map(({ w, at }) => ({ w, at: +at.toFixed(3) })), heard };
+  return { words: times.map(({ w, at, hit }) => ({ w, at: +at.toFixed(3), hit })), heard };
 }
 
 // A mic chain: clear the mud, add presence, even out the level.
 const MIC = 'highpass=f=80,equalizer=f=260:t=q:w=1:g=-2.5,equalizer=f=3300:t=q:w=1.1:g=3,treble=g=2.5:f=8500,acompressor=threshold=-22dB:ratio=3.5:attack=6:release=110:makeup=2';
 // One continuous take of the whole script (voice/full.wav), cut into beats where the words fall.
-function fullTake(story, file, work) {
+export function fullTake(story, file, work) {
   const wav = path.join(work, 'full.wav'), clean = path.join(work, 'full48.wav');
-  execFileSync(FFMPEG, ['-y', '-v', 'error', '-i', file, '-ac', '1', '-af', MIC + (story.voice?.tempo ? `,atempo=${story.voice.tempo}` : ''), '-ar', String(SR), clean]);
+  execFileSync(FFMPEG, ['-y', '-v', 'error', '-i', file, '-ac', '1', '-af', file.includes('full.ready') ? 'anull' : MIC + (story.voice?.tempo ? `,atempo=${story.voice.tempo}` : ''), '-ar', String(SR), clean]);
   const pcm = trim(readPcm(clean)); let peak = 0; for (const x of pcm) peak = Math.max(peak, Math.abs(x)); for (let i = 0; i < pcm.length; i++) pcm[i] *= .85 / peak;
   fs.writeFileSync(wav + '.f32', Buffer.from(pcm.buffer, pcm.byteOffset, pcm.byteLength)); execFileSync(FFMPEG, ['-y', '-v', 'error', '-f', 'f32le', '-ar', String(SR), '-ac', '1', '-i', wav + '.f32', '-ar', '16000', wav]);
   const dur = pcm.length / SR, { words, heard } = wordTimes(wav, story.beats.map(b => b.show || b.say).join(' '), dur);
@@ -83,7 +83,7 @@ function pace(story, v) {
   for (const [a, b] of quiet) { const t = (a + b) / 2 / SR; let k = all.findLastIndex(w => w.at < t - .03); if (k < 0) continue; const w = all[k], beat = story.beats[w.bi], end = /[.?!:]["”]?$/.test(w.w), want = w.last ? beat.pause ?? .3 : end ? beat.stop ?? story.pace.stop ?? .22 : /[,;]$/.test(w.w) ? story.pace.comma ?? .12 : Math.min(.06, (b - a) / SR); keep.push({ a, b, want: Math.round(want * SR) }); }
   let pos = 0; for (const q of keep) { const half = Math.min(q.b - q.a, q.want) >> 1; out.push(v.pcm.slice(pos, q.a + half), new Float32Array(Math.max(0, q.want - half * 2))); pos = q.b - half; moves.push([q.b, (q.b - q.a) - q.want]); } out.push(v.pcm.slice(pos));
   const pcm = new Float32Array(out.reduce((s, x) => s + x.length, 0)); let o = 0; for (const x of out) { pcm.set(x, o); o += x.length; }
-  const shift = at => at - moves.reduce((s, [b, d]) => s + (at * SR >= b - SR * .045 ? d : 0), 0) / SR, beats = v.beats.map(b => ({ words: b.words.map(w => ({ w: w.w, at: Math.max(0, +shift(w.at).toFixed(3)) })) })), dur = pcm.length / SR;
+  const shift = at => at - moves.reduce((s, [b, d]) => s + (at * SR >= b - SR * .045 ? d : 0), 0) / SR, beats = v.beats.map(b => ({ words: b.words.map(w => ({ w: w.w, at: Math.max(0, +shift(w.at).toFixed(3)), hit: w.hit })) })), dur = pcm.length / SR;
   beats.forEach((b, i) => { b.from = b.words[0].at; b.to = i < beats.length - 1 ? Math.max(b.words.at(-1).at + .1, shift(v.beats[i + 1].from) - (story.beats[i].pause ?? .3)) : dur; });
   // Made-up words can't be recognised, so spread them over the beat by length.
   story.beats.forEach((b, i) => { if (!b.madeUp) return; const B = beats[i], len = w => norm(w.w).length + 1.5, sum = B.words.reduce((s, w) => s + len(w), 0); let t = B.from; for (const w of B.words) { w.at = +t.toFixed(3); t += len(w) / sum * (B.to - .05 - B.from); } });
@@ -91,16 +91,16 @@ function pace(story, v) {
   const voiced = t => { let m = 0; for (let q = 0; q < .16; q += .02) { let s = 0; const i = Math.round((t + q) * SR); for (let k = i; k < i + 960 && k < pcm.length; k++) s += pcm[k] ** 2; m = Math.max(m, Math.sqrt(s / 960)); } return m > .03; };
   const lost = beats.flatMap((b, i) => story.beats[i].madeUp ? [] : b.words.filter(w => !voiced(w.at)).map(w => `${w.w}@${w.at.toFixed(1)}`)); console.log(lost.length ? `OUT OF SYNC: ${lost.length} words start in silence: ${lost.slice(0, 8).join(' ')}` : 'captions in sync');
   // A small word that takes far too long is the narrator tripping over it.
-  const trips = beats.flatMap((b, i) => story.beats[i].madeUp ? [] : b.words.slice(0, -1).flatMap((w, k) => { const long = b.words[k + 1].at - w.at, n = norm(w.w).length, digits = /\d|^[A-Z]{2,}/.test(w.w); return !digits && !/[.,?!:;]["”]?$/.test(w.w) && long > .36 + n * .07 ? [`"${w.w} ${b.words[k + 1].w}" (${long.toFixed(2)}s)`] : []; })); console.log(trips.length ? `VOICE STUMBLES at ${trips.join(', ')}: try another take` : 'voice is smooth');
+  const trips = beats.flatMap((b, i) => story.beats[i].madeUp ? [] : b.words.slice(0, -1).flatMap((w, k) => { const long = b.words[k + 1].at - w.at, n = norm(w.w).length, digits = /\d|^[A-Z]{2,}/.test(w.w); return !digits && !/[.,?!:;]["”]?$/.test(w.w) && long > .36 + n * .07 ? [`${i}|"${w.w} ${b.words[k + 1].w}" (${long.toFixed(2)}s)`] : []; })); console.log(trips.length ? `VOICE STUMBLES at ${trips.map(x => x.slice(x.indexOf('|') + 1)).join(', ')}: try another take` : 'voice is smooth');
   // Tone: a sentence that jumps in pitch, loudness or speed against the rest sounds like a different person walked in.
   const pitch = (a, b) => { const f = []; for (let i = a; i + 3200 < b; i += 2400) { let e = 0; for (let k = 0; k < 3200; k += 4) e += pcm[i + k] ** 2; if (e < 1.2) continue; let best = 0, at = 0, zero = 0; for (let k = 0; k < 2400; k += 4) zero += pcm[i + k] ** 2; for (let l = 192; l < 720; l += 3) { let c = 0; for (let k = 0; k < 2400; k += 4) c += pcm[i + k] * pcm[i + k + l]; if (c > best) { best = c; at = l; } } if (at && best > .45 * zero) f.push(SR / at); } f.sort((x, y) => x - y); return f.length > 3 ? f[f.length >> 1] : 0; };
-  const lines = beats.flatMap((b, i) => { if (story.beats[i].fx || story.beats[i].madeUp) return []; const out = []; let cur = []; b.words.forEach((w, k) => { cur.push(w); if (/[.?!]["”]?$/.test(w.w) || k === b.words.length - 1) { const from = cur[0].at, to = b.words[k + 1]?.at ?? b.to, A = Math.round(from * SR), B = Math.min(pcm.length, Math.round(to * SR)); let e = 0, n = 0; for (let q = A; q < B; q += 5) if (Math.abs(pcm[q]) > .01) { e += pcm[q] ** 2; n++; } out.push({ text: cur.map(x => x.w).join(' '), hz: pitch(A, B), db: 10 * Math.log10(e / Math.max(1, n) + 1e-9), rate: cur.reduce((s, x) => s + norm(x.w).length, 0) / Math.max(.2, to - from - .15), n: cur.length }); cur = []; } }); return out; });
+  const lines = beats.flatMap((b, i) => { if (story.beats[i].fx || story.beats[i].madeUp) return []; const out = []; let cur = []; b.words.forEach((w, k) => { cur.push(w); if (/[.?!]["”]?$/.test(w.w) || k === b.words.length - 1) { const from = cur[0].at, to = b.words[k + 1]?.at ?? b.to, A = Math.round(from * SR), B = Math.min(pcm.length, Math.round(to * SR)); let e = 0, n = 0; for (let q = A; q < B; q += 5) if (Math.abs(pcm[q]) > .01) { e += pcm[q] ** 2; n++; } out.push({ beat: i, text: cur.map(x => x.w).join(' '), hz: pitch(A, B), db: 10 * Math.log10(e / Math.max(1, n) + 1e-9), rate: cur.reduce((s, x) => s + norm(x.w).length, 0) / Math.max(.2, to - from - .15), n: cur.length }); cur = []; } }); return out; });
   const mid = k => { const v = lines.map(l => l[k]).filter(Boolean).sort((a, b) => a - b); return v[v.length >> 1]; }, M = { hz: mid('hz'), db: mid('db'), rate: mid('rate') };
-  const odd = lines.flatMap(l => { const why = []; if (l.hz && (l.hz > M.hz * 1.3 || l.hz < M.hz * .76)) why.push(`pitch ${l.hz.toFixed(0)} vs ${M.hz.toFixed(0)} Hz`); if (Math.abs(l.db - M.db) > 6) why.push(`${(l.db - M.db).toFixed(0)} dB`); if (l.n > 3 && l.rate > M.rate * 1.5) why.push('rushed'); return why.length ? [`"${l.text.slice(0, 34)}" (${why.join(', ')})`] : []; }); console.log(odd.length ? `TONE JUMPS: ${odd.join('; ')}` : `tone is even (${M.hz?.toFixed(0)} Hz)`);
-  console.log(`pacing: ${v.dur.toFixed(1)}s → ${dur.toFixed(1)}s`); return { ...v, pcm, dur, beats };
+  const odd = lines.flatMap(l => { const why = []; if (l.hz && (l.hz > M.hz * 1.3 || l.hz < M.hz * .76)) why.push(`pitch ${l.hz.toFixed(0)} vs ${M.hz.toFixed(0)} Hz`); if (Math.abs(l.db - M.db) > 6) why.push(`${(l.db - M.db).toFixed(0)} dB`); if (l.n > 3 && l.rate > M.rate * 1.75) why.push('rushed'); return why.length ? [`"${l.text.slice(0, 34)}" (${why.join(', ')})`] : []; }); console.log(odd.length ? `TONE JUMPS: ${odd.join('; ')}` : `tone is even (${M.hz?.toFixed(0)} Hz)`);
+  console.log(`pacing: ${v.dur.toFixed(1)}s → ${dur.toFixed(1)}s`); return { ...v, pcm, dur, beats, lines, trips };
 }
 export async function speak(story, dir, work) {
-  const take = ['wav', 'm4a', 'mp3'].map(e => path.join(dir, 'voice', 'full.' + e)).find(f => fs.existsSync(f));
+  const take = ['ready.wav', 'wav', 'm4a', 'mp3'].map(e => path.join(dir, 'voice', 'full.' + e)).find(f => fs.existsSync(f)); // ready = already cleaned and edited by comp.mjs
   if (take) return fullTake(story, take, work);
   const todo = [], plan = story.beats.map((b, i) => {
     const wav = path.join(work, `beat${i}.wav`), stamp = wav + '.txt', raw = wav + '.raw.wav';

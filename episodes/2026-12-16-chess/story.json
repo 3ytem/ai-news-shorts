@@ -1,0 +1,145 @@
+{
+  "title": "The man next to Sam Altman put $50 million into politics",
+  "kind": "news",
+  "level": "everyone",
+  "bed": {
+    "dread": 0.08
+  },
+  "cover": 2.2,
+  "voice": {
+    "tempo": 1.06
+  },
+  "style": "sour",
+  "lead": 0.1,
+  "tail": 1.6,
+  "pace": {
+    "comma": 0.1,
+    "stop": 0.2
+  },
+  "names": [],
+  "hot": [],
+  "letters": {
+    "sign_text": {
+      "text": "STOP",
+      "height": 0.95,
+      "depth": 0.1
+    }
+  },
+  "logos": {
+    "logo_big": {
+      "icon": "openai",
+      "height": 5,
+      "depth": 0.7
+    },
+    "logo_small": {
+      "icon": "openai",
+      "height": 0.5,
+      "depth": 0.05
+    }
+  },
+  "metaphor": "A chess board made of money. The king is not the piece to watch.",
+  "takeaway": "AI companies and their leaders are spending big on politics, on both sides, while the technology doubles every 110 days.",
+  "alarm": [
+    "over",
+    "politics"
+  ],
+  "hashtags": [
+    "Shorts",
+    "AI",
+    "OpenAI",
+    "SamAltman",
+    "GregBrockman",
+    "Politics",
+    "China",
+    "AInews"
+  ],
+  "songs": [
+    "Run the Jewels - Close Your Eyes (And Count to Fuck)",
+    "Pink Floyd - Money",
+    "Rage Against the Machine - Take the Power Back",
+    "Gorillaz - Kids with Guns"
+  ],
+  "beats": [
+    {
+      "say": "The man next to Sam Altman put 50 million dollars into politics.",
+      "pause": 0.4
+    },
+    {
+      "say": "His name is Greg Brockman. He's the president of OpenAI. With his wife, he gave 25 million to Trump's super PAC. And 25 million to a group that fights candidates who want stricter AI rules.",
+      "pause": 0.35
+    },
+    {
+      "say": "And they're not alone. Anthropic, the company behind Claude, gave 40 million to the other side.",
+      "pause": 0.4
+    },
+    {
+      "say": "Why so much money? Because they all say it's a race. OpenAI told the White House that if China can use everyone's data, and America can't, the race is effectively over.",
+      "pause": 0.4
+    },
+    {
+      "say": "And it's a fast one. The size of a job AI can finish alone is doubling every 110 days.",
+      "pause": 0.35
+    },
+    {
+      "say": "So fast that Sam Altman now says slow down. He wants Trump and China's president to sign a deal. He says it's like a one-page document.",
+      "pause": 0.4
+    },
+    {
+      "say": "To be fair, Brockman stopped giving to the AI group after OpenAI's own workers pushed back. And all of this is legal.",
+      "pause": 0.4
+    },
+    {
+      "say": "But look at what they're fighting over. It's a computer program. And it already has its own super PAC.",
+      "stop": 0.3
+    }
+  ],
+  "fairness": "Beats 3 and 7: both sides spend, the donations are legal, and Brockman stopped after staff objected.",
+  "claims": [
+    {
+      "says": "Brockman and his wife gave $25 million to MAGA Inc. and $25 million to Leading the Future: 50 million in total.",
+      "quote": "Brockman and his wife, Anna Brockman, contributed a combined $25 million to MAGA Inc. and a combined $25 million to Leading the Future (LTF)",
+      "source": "https://www.influencewatch.org/person/greg-brockman/"
+    },
+    {
+      "says": "The FEC filings show the MAGA Inc. gifts.",
+      "quote": "Greg and Anna Brockman each contributed $12.5 million to MAGA Inc., the principal super PAC supporting President Donald Trump, according to Federal Election Commission (FEC) filings",
+      "source": "https://www.influencewatch.org/person/greg-brockman/",
+      "primary": false
+    },
+    {
+      "says": "The group campaigns against candidates who want stricter AI rules.",
+      "quote": "Leading the Future has been campaigning against candidates whose platforms include stricter regulation of artificial intelligence",
+      "source": "https://gizmodo.com/openai-president-reportedly-pulls-support-from-controversial-ai-super-pac-2000820292"
+    },
+    {
+      "says": "Anthropic gave 40 million to a group backing AI rules.",
+      "quote": "The new contribution brings Anthropic's total support for the group to $40 million",
+      "source": "https://www.eweek.com/news/anthropic-public-first-action-ai-regulation-funding/",
+      "primary": true
+    },
+    {
+      "says": "OpenAI's letter to the White House.",
+      "quote": "If the PRC's developers have unfettered access to data and American companies are left without fair use access, the race for AI is effectively over.",
+      "source": "https://cdn.openai.com/global-affairs/ostp-rfi/ec680b75-d539-4653-b297-8bcf6e5f7686/openai-response-ostp-nsf-rfi-notice-request-for-information-on-the-development-of-an-artificial-intelligence-ai-action-plan.pdf",
+      "where": "page 10",
+      "primary": true
+    },
+    {
+      "says": "Time horizons double every 110 days.",
+      "quote": "time horizons are doubling roughly every 3.61 months (95% CI 2.08-4.94), or 110 days",
+      "source": "https://metr.org/blog/2026-11-20-q4-2026-capability-update/",
+      "primary": true
+    },
+    {
+      "says": "Altman on a deal between Trump and Xi.",
+      "quote": "I don't think this is hard. This is a one-page document.",
+      "source": "https://fortune.com/2026/09/15/sam-altman-openai-ai-safety-pause-trump-xi/"
+    },
+    {
+      "says": "Brockman stopped after staff objected.",
+      "quote": "Ten days after Kwon's post, Brockman backed out of the second half of his public $50 million commitment",
+      "source": "https://www.semafor.com/article/10/02/2026/how-employees-forced-openais-president-to-back-down"
+    }
+  ],
+  "description": "Greg Brockman, OpenAI's co-founder and president, and his wife Anna gave a combined $25 million to MAGA Inc., the super PAC supporting President Trump, and $25 million to Leading the Future, a super PAC that campaigns against candidates who want stricter AI rules. OpenAI says this was \"in a personal capacity, not on behalf of the company\". Brockman has described his donations as serving the mission, and stopped giving to Leading the Future after OpenAI employees objected.\n\nOn the other side, Anthropic has given $40 million to Public First Action, which backs AI rules.\n\nOpenAI's March 2025 letter to the White House was signed by its policy chief, Chris Lehane. The 110-day figure is METR's estimate of how quickly the length of tasks AI can complete is doubling (range: about 2 to 5 months). In September 2026 Sam Altman said he agrees AI needs to be paced, and that pacing does not mean stopping.\n\nSources:\nhttps://www.influencewatch.org/person/greg-brockman/\nhttps://gizmodo.com/openai-president-reportedly-pulls-support-from-controversial-ai-super-pac-2000820292\nhttps://www.semafor.com/article/10/02/2026/how-employees-forced-openais-president-to-back-down\nhttps://www.anthropic.com/news/donate-public-first-action\nhttps://www.eweek.com/news/anthropic-public-first-action-ai-regulation-funding/\nhttps://cdn.openai.com/global-affairs/ostp-rfi/ec680b75-d539-4653-b297-8bcf6e5f7686/openai-response-ostp-nsf-rfi-notice-request-for-information-on-the-development-of-an-artificial-intelligence-ai-action-plan.pdf\nhttps://metr.org/blog/2026-11-20-q4-2026-capability-update/\nhttps://fortune.com/2026/09/15/sam-altman-openai-ai-safety-pause-trump-xi/\n\n3D props modelled in Forma, animated in code. Narration is a synthetic voice. This video was made with Claude, whose maker Anthropic is one of the companies in it. Not affiliated with any person or company shown."
+}

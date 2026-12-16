@@ -87,8 +87,8 @@ export function mix(total, voice, sounds, bed = 0, score = null) {
     const o = Math.round(s.at * SR), g = s.gain ?? .25, pan = s.pan ?? 0, l = g * Math.min(1, 1 - pan), r = g * Math.min(1, 1 + pan); for (let i = 0; i < pcm.length; i++) if (o + i >= 0 && o + i < n) { L[o + i] += pcm[i] * l; R[o + i] += pcm[i] * r; } }
   room(L, R); if (bed) { const dark = typeof bed === 'object', b = dark ? dread(total) : hum(total); if (dark) bed = bed.dread; for (let i = 0; i < n; i++) { const x = b[i] * bed * Math.min(1, i / SR * 3, (n - i) / SR * 1.5); L[i] += x; R[i] += x; } }
   const m = score && music(total, score), depth = score?.duck ?? 12;
-  let env = 0, sv = 0, sr = 0; const up = 1 - Math.exp(-1 / (.012 * SR)), down = 1 - Math.exp(-1 / (.2 * SR)), out = new Float32Array(n * 2);
-  for (let i = 0; i < n; i++) { const x = Math.abs(say[i]); env += (x > env ? up : down) * (x - env); const gf = 1 / (1 + 40 * env), gm = 1 / (1 + depth * env), l = L[i] * gf + (m ? m[0][i] * gm : 0), r = R[i] * gf + (m ? m[1][i] * gm : 0);
-    if (env > .03) { sv += say[i] ** 2; sr += (l * l + r * r) / 2; } out[i * 2] = Math.tanh(say[i] + l); out[i * 2 + 1] = Math.tanh(say[i] + r); }
-  out.margin = 10 * Math.log10(sv / (sr || 1e-9)); return out;
+  // Pass 1 measures how far the voice sits above everything else; pass 2 sets the effects so it lands near 11 dB: clearly under the voice, but still felt.
+  const up = 1 - Math.exp(-1 / (.012 * SR)), down = 1 - Math.exp(-1 / (.2 * SR)), out = new Float32Array(n * 2);
+  const pass = (k, write) => { let env = 0, sv = 0, sr = 0; for (let i = 0; i < n; i++) { const x = Math.abs(say[i]); env += (x > env ? up : down) * (x - env); const gf = k / (1 + 40 * env), gm = 1 / (1 + depth * env), l = L[i] * gf + (m ? m[0][i] * gm : 0), r = R[i] * gf + (m ? m[1][i] * gm : 0); if (env > .03) { sv += say[i] ** 2; sr += (l * l + r * r) / 2; } if (write) { out[i * 2] = Math.tanh(say[i] + l); out[i * 2 + 1] = Math.tanh(say[i] + r); } } return 10 * Math.log10(sv / (sr || 1e-9)); };
+  const k = Math.min(1.9, Math.max(.4, 10 ** ((pass(1, false) - 11) / 20))); out.margin = pass(k, true); return out;
 }
