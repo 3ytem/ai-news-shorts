@@ -25,6 +25,12 @@ The reference was the way Watch Dogs' ctOS film morphs between scenes. Take the 
 
 Use it in a shot as `via: [turn.hole, seconds, options, lead]`. Inventing a new one for a story is better than reusing these.
 
+## What to talk about
+
+The user wants **scary and true**, and says what could go wrong, not what's useful about it. So: find the worst thing that really happened or was really measured, show what it could mean for a normal person, and keep one honest beat near the end that gives its real size ("most of these were low stakes", "their safety limits were turned down"). They like that beat. Then end on the sting.
+
+Real quotes from the AI or the investigators beat any line we could write. Look for them in the primary source, quote them word for word, and show where they came from.
+
 ## Rules
 
 - Numbers are counted things (100 pixel eyes, 29 open), flat to camera, never torn or covered.
@@ -36,11 +42,11 @@ Use it in a shot as `via: [turn.hole, seconds, options, lead]`. Inventing a new 
 
 ## Voice and sound
 
-- Narrator: `models-cache/tts/bin/python engine/narrate.py episodes/<slug>` makes takes of the whole script in one go. Pick the one that reads the script exactly and runs 25 to 30 s, save it as `voice/full.wav`. The chosen character is "wired": young, gritty, fast, telling a friend. The user's own recording as `voice/full.m4a` works the same way.
-- Music is a generated punk band (`engine/music.mjs`), so no licence and no revenue split. It drops on the hook and **goes dead silent when the story stops**. Silence is the loudest effect we have.
+- **Narrator:** one fixed voice, `assets/narrator.wav` (synthetic): a calm, low man, like a late-night true crime host. The user called the first, high and hyped one annoying. `models-cache/tts/bin/python engine/narrate.py episodes/<slug>` makes takes of the whole script in that voice. Pick the one that reads the script exactly, with pitch near 105 Hz, and save it as `voice/full.wav`. `"voice": {"tempo": 1.05}` in `story.json` tightens it. The user's own recording as `voice/full.m4a` works the same way.
+- **No music.** The user had the song removed. Sound effects only, and real silence around the line that matters most. (`engine/music.mjs` still exists if they ever ask.)
 - The user's sound library goes in `sounds/` (see its README) and overrides the generated effects.
 - Keep the voice over 9 dB above the rest; the build prints it. `--audio` redoes sound only, in seconds.
 
 ## Building blocks
 
-`engine/sour.js`: `paper`, `type`, `spray`, `tag`, `label`, `eye`, `lemon`, `clipping`, `turn`. `print(g, t, {mode: 'photo'|'ascii'|'pixel', cell, gain, inv})` prints the 3D scene. 3D helpers (`drone`, `city`, `prop`, `crowd`, `shot`) are in `references/signal-style.md`. Props: `engine/sour-kit.sculta`. `cue(beat, 'word', nth)` gives the moment a word is said.
+`engine/sour.js`: `paper`, `type`, `spray`, `tag`, `label`, `eye`, `critter` (one AI agent), `dialog` and `pointer` (8-bit windows), `lemon`, `clipping`, `turn`. `print(g, t, {mode: 'photo'|'ascii'|'pixel', cell, gain, inv})` prints the 3D scene. 3D helpers (`drone`, `city`, `prop`, `crowd`, `shot`) are in `references/signal-style.md`. Props: `engine/sour-kit.sculta`. `cue(beat, 'word', nth)` gives the moment a word is said.

@@ -4,3 +4,6 @@ episodes/*/work/
 .DS_Store
 sounds/*
 !sounds/README.md
+episodes/*/voice/take*
+# finished videos stay off GitHub until they are on YouTube
+episodes/*/short.mp4
