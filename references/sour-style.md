@@ -6,9 +6,21 @@ The user's brief: "pretty punk... ascii pixel art etc the whole nine yards, graf
 
 ## Every video gets its own world
 
-The user's words: "make sure they differ", "visuals need more work, its kinda falling off". What stays the same is the lemon, the fonts, lime and red, the print texture and the captions. Everything else should be new. Used so far: city and drones (stopping), server room (agents), hospital-dark room (permadeath), reading thoughts (gaberil), Watch Dogs-like surveillance city (watched), alarm box at night (alarm), chess board and coins (chess), toy car and crayon drawings (carpool), TV quiz show with red curtains (quiz), cursed VHS tape and a wall of old TVs (tape), you in a hamster wheel that stamps out data, in bright flat-colour sets (data). Add yours to this list.
+The user's words: "make sure they differ", "visuals need more work, its kinda falling off". What stays the same is the lemon, the fonts, lime and red, the print texture and the captions. Everything else should be new. Used so far: city and drones (stopping), server room (agents), hospital-dark room (permadeath), reading thoughts (gaberil), Watch Dogs-like surveillance city (watched), alarm box at night (alarm), chess board and coins (chess), toy car and crayon drawings (carpool), TV quiz show with red curtains (quiz), cursed VHS tape and a wall of old TVs (tape), you in a hamster wheel that stamps out data, in bright flat-colour sets (data), one night walk along painted walls with ASCII people (data-v2). Add yours to this list.
 
 A prop floating in a black void looks unfinished. Give it the story's own backdrop (the quiz show puts its curtains behind every object). Best of all is **acting**: the little pixel critter creeping toward the right button and then leaping back on the wrong one says more than any label.
+
+## One long camera move, not cuts (the default since 16 December 2026)
+
+The user's words: "more punk, and watchdogs", graffiti, "make the people and car simpler and maybe ascii", "zoom into that flock camera and come out the humans eye, make it smooth, and like layered like in watchdogs where the city became a voiceline... just not random sped up cuts". `episodes/2026-12-16-data-v2/` is the model to follow, built with `engine/flow.js`:
+
+- **Passages, not transitions.** The camera goes through something in the picture, and what is on the other side has the same shape: camera lens to human iris, peephole to an eye made of people, phone map to the real city, a poster that turns out to hold the last scene, your own pupil. Use `into` (go in), `outof` (come out) and `melt` (both pictures already line up). About 1 second each, always eased with `go`/`path`; the old `turn.*` quick cuts are retired.
+- **Things become other things.** `bars()` is one row of boxes that can be a skyline, a barcode, street poles or a voice line, and glides between them. Make up a new one for each story, and choose it for its meaning: the city where you are tracked turns into the barcode you are sold with.
+- **8 to 10 sets, not 30 shots.** Inside a set the camera travels (`path([[time, {x,y,z,dist,az,el}], ...])`). A dolly from far to near needs at least a second.
+- **Night and paint.** `wall()` is a brick wall full of old tags, `decal()` is paint or paper on it, `poster()` a torn sheet, `tallies()` a count on a cell wall, `facade()` a building with real window holes. Big words are sprayed (`tag` with `edge: INK`), real source pages are pasted up. Keep the light low: the first try looked like daytime.
+- **People and cars are ASCII,** the world around them is fine print. `layers(stage, st, print)` does both: give it `world` and `alive`. Cell 14 is right for a figure, 9 for a crowd. Simple shapes read best.
+- **Layers like a tracking system:** thin lines from the cameras to the target (`wires`), brackets on it (`lock`), something close to the lens passing by.
+- Painted canvases that are used twice must be wiped at the start of the first set, or the end of the video shows up on the cover.
 
 ## Models must not look lazy
 
@@ -22,11 +34,15 @@ The user called the earlier 3D "pretty lazy": one grey shape per object, no shad
 - A `st.card` that belongs to a model (license plate) must not go through `k.keep`, or `show` hides it.
 - This Forma version has no `%`, no `floor`, and won't take a list of shapes as one shape: use `at=[...]`, `array` and `radial`.
 
+## Story
+
+The user said a finished video "feels like it's all over the place". Carry one question from the first line to the last, and let each line be caused by the one before it. If a fact needs a new subject, it belongs in another video.
+
 ## Pace
 
 The user wants it to hold people with short attention spans. Then they said it had become "a bit too fast, even just half a second longer", so viewers can take in what is going on. So: a new shot about every 2 to 2.5 s, something new landing on the stressed words inside it, one thing to read at a time, and a moment to read it after the voice stops. Length follows the story, 30 to 80 seconds.
 
-## One scene turns into the next
+## Older quick transitions (retired, kept for old episodes)
 
 The reference was the way Watch Dogs' ctOS film morphs between scenes. Take the idea, never its art, layouts or logos. Choose the transition for what it means, and don't use the same one twice in a row:
 

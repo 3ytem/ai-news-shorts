@@ -6,7 +6,7 @@
 @font-face{font-family:B612;font-weight:400;src:url(/node_modules/@fontsource/b612-mono/files/b612-mono-latin-400-normal.woff2)}
 @font-face{font-family:B612;font-weight:700;src:url(/node_modules/@fontsource/b612-mono/files/b612-mono-latin-700-normal.woff2)}
 body{margin:0;background:#000}canvas{height:100vh}</style>
-<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/","signal":"/engine/signal.js","sour":"/engine/sour.js","set":"/engine/set.js","studio":"/engine/studio.js"}}</script>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/","signal":"/engine/signal.js","sour":"/engine/sour.js","set":"/engine/set.js","studio":"/engine/studio.js","flow":"/engine/flow.js"}}</script>
 <canvas id="out" width="1080" height="1920"></canvas>
 <script type="module">
 import { createStage, makeInk, turn, sheet, zine, lemon, label, paper, clamp, W, H, INK, BONE, LIME } from 'sour'; import { tapeChunks } from '/engine/stage.js';
@@ -21,6 +21,7 @@ const cue = (b, word, nth = 1) => { const hit = tl.beats[b].words.filter(w => ba
 const mod = await import(`/${ep}/scene.js`), ctx = { beats: tl.beats, cue, duration: tl.duration };
 // print(g, t, look): render the 3D scene as it is posed now and lay it on g in a printed look
 const print = (g, t, look) => { stage.render(t); g.drawImage(ink(stage.renderer.domElement, t, look), 0, 0, W, H); };
+print.art = (g, source, t, look) => g.drawImage(ink(source, t, look), 0, 0, W, H); // the same print looks for a flat 2D drawing
 const { shots, over } = await mod.default(stage, ctx, print), chunks = tapeChunks(tl.beats), A = sheet(), B = sheet(), F = sheet(), ga = A.getContext('2d'), gb = B.getContext('2d'), gf = F.getContext('2d');
 shots.forEach((s, i) => { s.to = shots[i + 1]?.from ?? tl.duration; });
 console.info('shots', shots.length, 'average', (tl.duration / shots.length).toFixed(2));

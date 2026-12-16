@@ -101,7 +101,7 @@ export async function createStage(level, glbUrl) {
     shot({ x = 0, y = 2, z = 0, dist = 14, az = 30, el = 15, fov = 34, roll = 0, shake = 0, t = 0, fog = [18, 75] }) {
       const a = az * Math.PI / 180, e = el * Math.PI / 180; const sx = (hash(Math.floor(t * 30)) - .5) * shake, sy = (hash(Math.floor(t * 30) + 9) - .5) * shake;
       camera.position.set(x + dist * Math.sin(a) * Math.cos(e) + sx, y + dist * Math.sin(e) + sy, z + dist * Math.cos(a) * Math.cos(e)); camera.up.set(0, 1, 0); camera.lookAt(x + sx, y + sy, z); camera.rotateZ(roll * Math.PI / 180);
-      camera.fov = fov; camera.setViewOffset(W, H, 0, 110, W, H); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); scene.fog.near = fog[0]; scene.fog.far = fog[1];
+      camera.fov = fov; camera.near = Math.min(.1, dist * .12); camera.setViewOffset(W, H, 0, 110, W, H); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); scene.fog.near = fog[0]; scene.fog.far = fog[1];
       const l = a - .8; sun.position.set(x + 20 * Math.sin(l), y + 18, z + 20 * Math.cos(l)); sun.target.position.set(x, y, z);
     },
     project(v) { const p = v.clone().project(camera); return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H, p.z]; },

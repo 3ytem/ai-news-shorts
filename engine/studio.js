@@ -17,7 +17,7 @@ export function studio(stage) {
   stage.composer.insertPass(ao, 1); const bloom = stage.composer.passes.find(p => p.threshold !== undefined && p.strength !== undefined), glow = [bloom.strength, bloom.threshold];
   const cast = o => { o.traverse(m => { if (m.isMesh) { m.castShadow = m.receiveShadow = true; m.frustumCulled = false; } }); return o; };
   const pick = p => { const l = nodes.filter(n => n.name === p || n.name.startsWith(p + '_')); if (!l.length) throw new Error(`no Forma part "${p}"`); return l; };
-  const api = { key, rim, fill, ao, env,
+  const api = { key, rim, fill, ao, env, bloom,
     // Light the set. Every shot that uses studio models calls this once. size = half the width that gets crisp shadows.
     light({ x = 0, y = 0, z = 0, az = 40, el = 50, power = 2.1, rimPower = .8, rimColor = '#d4ff1f', rimAz = az + 170, amb = .5, size = 7, ao: useAO = true } = {}) {
       old.forEach(l => l.intensity = 0); const at = (l, a, e, d) => { a *= Math.PI / 180; e *= Math.PI / 180; l.position.set(x + d * Math.sin(a) * Math.cos(e), y + d * Math.sin(e), z + d * Math.cos(a) * Math.cos(e)); l.target.position.set(x, y, z); l.target.updateMatrixWorld(); };
@@ -44,7 +44,7 @@ export function studio(stage) {
     // A floor or wall that catches shadows.
     plane(color = '#8d897e', { w = 200, h = 200, rough = .95 } = {}) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ color, roughness: rough, envMap: env, envMapIntensity: .25 })); m.rotation.x = -Math.PI / 2; m.receiveShadow = true; scene.add(m); return m; },
     // Catches shadows on a flat colour, so the set is one clean sheet of paint.
-    sheet(dark = .42) { const m = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.ShadowMaterial({ opacity: dark })); m.rotation.x = -Math.PI / 2; m.receiveShadow = true; scene.add(m); return m; },
+    sheet(dark = .42) { const m = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.ShadowMaterial({ opacity: dark })); m.rotation.x = -Math.PI / 2; m.receiveShadow = m.isShadowPlane = true; scene.add(m); return m; },
     // A flat picture inside the 3D world (phone screen, payslip). draw(g2d, w, h)
     card(w, h, pw, ph, { glow = true } = {}) { const c = document.createElement('canvas'); c.width = pw; c.height = ph; const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), glow ? new THREE.MeshBasicMaterial({ map: tx, side: 2, toneMapped: false }) : new THREE.MeshStandardMaterial({ map: tx, side: 2, roughness: .9 })); m.castShadow = m.receiveShadow = !glow; m.draw = f => { const g = c.getContext('2d'); g.save(); f(g, pw, ph); g.restore(); tx.needsUpdate = true; }; scene.add(m); return m; },
   };
