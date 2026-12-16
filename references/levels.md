@@ -1,6 +1,6 @@
 # The three levels
 
-Shared rules: hook under 14 words and under 3 seconds, no greeting, no "in this video". Short sentences said the way a person talks. 80 to 125 words. Every video names its source and includes the fact that cuts against the hook. End on something usable, not "what do you think?".
+Shared rules: hook under 14 words and under 3 seconds, no greeting, no "in this video". Short sentences said the way a person talks. 80 to 125 words. Every video names its source and includes the fact that cuts against the hook. End on a punch: a twist, an unsettling fact, or a line that loops back to the hook. No lecture at the end ("remember this", "the lesson is", "so if you...") and no "what do you think?"; the user cut exactly that from the first episode.
 
 ## everyone (level 1, the scary one)
 
@@ -19,9 +19,9 @@ Shape: scary true fact → what actually happened → why it matters to a normal
 
 For people who use these tools at work. They know what an agent and an API are. They don't want hype; they want to know if something changes for them.
 
-Shape: the surprising finding → how it was measured → the number, compared with the last version → the trade-off → what to do differently.
+Shape: the surprising finding → how it was measured → the number, compared with the last version → the trade-off → the fair context, turned into a last line that stings.
 
-The sample episode is this level.
+The sample episode is this level. Its ending: "most of the time, it does stop. Most of the time."
 
 ## advanced (level 3)
 

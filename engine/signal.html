@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8">
+<style>@font-face{font-family:Barlow;font-weight:700;src:url(/node_modules/@fontsource/barlow-semi-condensed/files/barlow-semi-condensed-latin-700-normal.woff2)}@font-face{font-family:B612;font-weight:400;src:url(/node_modules/@fontsource/b612-mono/files/b612-mono-latin-400-normal.woff2)}@font-face{font-family:B612;font-weight:700;src:url(/node_modules/@fontsource/b612-mono/files/b612-mono-latin-700-normal.woff2)}body{margin:0;background:#000}canvas{height:100vh}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/","signal":"/engine/signal.js"}}</script>
+<canvas id="out" width="1080" height="1920"></canvas>
+<script type="module">
+import { createStage, overlay, caption, W, H } from 'signal'; import { tapeChunks } from '/engine/stage.js';
+const ep = new URLSearchParams(location.search).get('ep'), tl = await (await fetch(`/${ep}/work/timeline.json`)).json();
+await Promise.all(['700 84px Barlow', '400 30px B612', '700 30px B612'].map(f => document.fonts.load(f)));
+const stage = await createStage(tl.level, `/${ep}/work/props.glb`), g = document.getElementById('out').getContext('2d');
+const image = src => new Promise((r, j) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => j(new Error('missing image ' + src)); i.src = src; });
+// A company mark as a flat white (or coloured) image for overlays.
+stage.icon = async (name, color = '#fff') => image('data:image/svg+xml,' + encodeURIComponent((await (await fetch(`/node_modules/@lobehub/icons-static-svg/icons/${name}.svg`)).text()).replaceAll('currentColor', color).replace(/height="1em"/, 'height="256"').replace(/width="1em"/, 'width="256"')));
+stage.receipt = async name => ({ ...(await (await fetch(`/${ep}/receipts/${name}.json`)).json()), img: await image(`/${ep}/receipts/${name}.png`) });
+const bare = s => s.toLowerCase().replace(/[^a-z0-9.%']/g, '').replace(/\.$/, '');
+const cue = (b, word, nth = 1) => { const hit = tl.beats[b].words.filter(w => bare(w.w) === bare(word))[nth - 1]; if (!hit) throw new Error(`beat ${b} never says "${word}" (${nth})`); return hit.at; };
+const mod = await import(`/${ep}/scene.js`), ctx = { beats: tl.beats, cue, duration: tl.duration }, update = await mod.default(stage, ctx), chunks = tapeChunks(tl.beats), ui = overlay(g, stage.look);
+window.sounds = mod.sounds ? mod.sounds(ctx) : [];
+window.frame = t => { Object.assign(stage.fx, { glitch: 0, flash: 0, dim: 0 }); const after = update(t); stage.render(t); g.drawImage(stage.renderer.domElement, 0, 0, W, H); ui.feed(t); after?.(ui); if (stage.fx.dim < .9) caption(g, chunks, t, stage.look, tl.hot || [], tl.alarm || []); };
+window.grab = (t, q = .94) => { window.frame(t); return document.getElementById('out').toDataURL('image/jpeg', q); };
+window.ready = true;
+</script>

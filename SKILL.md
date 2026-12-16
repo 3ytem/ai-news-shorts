@@ -1,6 +1,6 @@
 ---
 name: ai-news-shorts
-description: Makes fact-checked vertical YouTube Shorts about current AI news, from finding the story to a finished 1080x1920 mp4, in the channel's own stop-motion "Bench" style with props modelled in Forma (Sculta). Also covers the user's own AI experiments and research turned into videos, and weird true stories about AI. Use this whenever the user wants an AI news short, to test or research something about AI models for a video, a strange or creepy AI story, a video about a new model, lab, paper, AI law or AI controversy, a script or hook for the channel, today's story ideas, a "level 1 / scary", "intermediate" or "advanced" video, or changes to an existing episode, even if they only say "make today's video" or "do one on the new model".
+description: Makes fact-checked vertical YouTube Shorts about current AI news, from finding the story to a finished 1080x1920 mp4, in the channel's own dark, hacker-style "Signal" look with a 3D city, drone and company logos modelled in Forma (Sculta). Also covers the user's own AI experiments and research turned into videos, and weird true stories about AI. Use this whenever the user wants an AI news short, to test or research something about AI models for a video, a strange or creepy AI story, a video about a new model, lab, paper, AI law or AI controversy, a script or hook for the channel, today's story ideas, a "level 1 / scary", "intermediate" or "advanced" video, or changes to an existing episode, even if they only say "make today's video" or "do one on the new model".
 ---
 
 # AI News Shorts
@@ -26,11 +26,12 @@ Read `references/levels.md` before writing. Default to **intermediate** when the
 ## Making an episode
 
 1. **Find the story.** Search the last few days. Roundup blogs are only for leads. Offer the user 3 options with a one-line angle each, unless they already picked one or asked you to just go.
-2. **Read the primary source** (system card, paper, filing, company post). Find the surprising detail and also whatever cuts against it. If a number only exists in secondary coverage, don't use it.
-3. **Pick the metaphor.** Turn the claim into something a toy could act out. "Ignores warnings" became a wind-up robot driving through a barrier. If the scene would still make sense with a different story's voiceover, it's the wrong metaphor.
-4. **Write `story.json`** in `episodes/YYYY-MM-DD-slug/`. Copy the shape from `episodes/2026-12-15-astra-stopping/`. Then run `node engine/build.mjs episodes/<slug> --check`. It refuses numbers with no source, missing fairness, and stock phrases.
-5. **Build props and action**: `props.sculta` and `scene.js`. Read `references/bench-style.md` first.
-6. **Look at it.** `--sheet` renders 18 frames across the video; `--stills 2.9,3.1` renders exact moments. Read the resulting `work/sheet.jpg` and fix what's wrong before any full render. Check: can every number be read, is the subject's face visible, is anything cropped or behind the caption, does the action land on the word?
+2. **Read the primary source and photograph it.** `node engine/receipt.mjs <url> "<exact words>" episodes/<slug>/receipts/<name>.png` saves the real page with the sentence located, for showing on screen. It fails if the words aren't there, which is also a quote check.
+   Read it properly (system card, paper, filing, company post). Find the surprising detail and also whatever cuts against it. If a number only exists in secondary coverage, don't use it.
+3. **Pick the metaphor.** Turn the claim into something that can physically happen in the city. "Ignores warnings" became a drone flying through a laser gate. If the scene would still make sense with a different story's voiceover, it's the wrong metaphor.
+4. **Write `story.json`** in `episodes/YYYY-MM-DD-slug/`. Copy the shape from `episodes/2026-12-15-astra-stopping-v2/`, including `"style": "signal"`. Then run `node engine/build.mjs episodes/<slug> --check`. It refuses numbers with no source, missing fairness, and stock phrases.
+5. **Build props and action**: `props.sculta` and `scene.js`. Read `references/signal-style.md` first. (`references/bench-style.md` covers the older stop-motion toy look; only use it if the user asks for it.)
+6. **Look at it.** `--sheet` renders 18 frames across the video; `--stills 2.9,3.1` renders exact moments. Read the resulting `work/sheet.jpg` and fix what's wrong before any full render. Check: can every number be read at phone size, is the subject's face visible, is anything cropped or behind the caption, does the action land on the word?
 7. **Render** with no flag. Output: `short.mp4`, `cover.jpg`. Check the "heard back" lines match the script, because that is the voice being transcribed again; fix mispronunciations by spelling the word out in `say` and putting the normal spelling in `show`.
 8. **Hand over** the video path, title, description with sources, and whether the altered-content label applies. Uploading is the user's call; never upload without being asked.
 
