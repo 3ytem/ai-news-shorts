@@ -26,5 +26,6 @@ export function check(story, dir) {
   if (story.beats[0].say.split(/\s+/).length > 14) warn.push('the hook is over 14 words');
   const slop = /\b(game.?changer|insane|mind.?blow\w*|buckle up|let that sink in|everyone'?s cooked|you won't believe|in today's|fast.?paced|unleash|revolutioni[sz]\w*|but here's the kicker|delve|remember this|don'?t forget|the lesson (here )?is|the takeaway)\b/i;
   story.beats.forEach((b, i) => { const m = b.say.match(slop); if (m) bad.push(`beat ${i + 1} uses a stock phrase: "${m[0]}"`); });
+  if (story.look === 'clean' && fs.existsSync(path.join(dir, 'scene.js'))) { const code = fs.readFileSync(path.join(dir, 'scene.js'), 'utf8'); for (const [re, why] of [[/\btag\(/, 'tag(): graffiti lettering'], [/\bspray\(/, 'spray(): paint streaks'], [/\boldPaint\(|\bwall\(st|\btallies\(/, 'painted walls'], [/\bturn\./, 'turn.*: the jumpy quick cuts'], [/\bsignoff\(/, 'signoff(): use cleanSignoff()']]) if (re.test(code)) bad.push(`scene.js uses ${why}. The user asked for this to stop; use word(), label(), into/outof/melt instead`); } else if (story.style === 'sour' && !story.look) warn.push('no "look": new videos need "look": "clean"');
   return { bad, warn };
 }

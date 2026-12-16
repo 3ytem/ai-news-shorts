@@ -2,7 +2,23 @@
 
 The channel is **Sour Solution**. Photocopied punk zine meets 8-bit: black, bone white and one sour lime. Red only means "it broke the rule". Spray paint, real pages photocopied and stuck up, pixel art, ASCII, 3D Forma props printed as halftone.
 
-The user's brief: "pretty punk... ascii pixel art etc the whole nine yards, graffiti, **don't make it all that though**". So each shot gets ONE loud idea (a spray tag, or ASCII, or pixels, or giant type), on a plain sheet. If two are fighting, remove one.
+> **Current rules (16 December 2026, afternoon). They override anything older below.**
+> The user called the graffiti "terrible... all mismatched", the paint streaks "bad", and the painted-wall video "terrible". They pointed at `episodes/2026-12-15-permadeath` (the AI told to sacrifice itself) as the good one, "aside from the transitions". So every new video uses `"look": "clean"`, and the build refuses graffiti, streaks and the old quick cuts.
+
+## What the good one does (copy this, not its story)
+
+Watch it first: `node engine/build.mjs episodes/2026-12-15-permadeath --sheet 54`, then read `work/sheet.jpg`.
+
+1. **One main character, and it acts.** A small lime critter with one eye. We see it wait, stall, get pushed, fall. The viewer follows somebody, not a topic. Give every story one character and one thing that happens to it.
+2. **One place.** A dark room, one lamp, a circle on the floor, a crowd watching from the edge. We keep coming back to it, so the viewer always knows where they are. Two or three other plain sets at most.
+3. **One story in order.** Asked, stalled, pushed, gave in, and why that is strange. No side facts. If a line needs a new subject, cut it.
+4. **Plain plates between the 3D.** Flat black, lime or bone with ONE simple drawing on it: a clock, a counter, a window, a paper. Nothing in the background competing.
+5. **One font** (Archivo Black, plus Silkscreen for computer text). Black, bone, lime, and red for the bad moment. Words sit straight, in the same place at the top. No drips, sprays, tilted tags, stickers or texture.
+6. **Simple solid shapes** with strong light, easy to read in half a second.
+
+**Transitions** were its weak part: too quick, too many kinds. Now: mostly stay in the place and move the camera; when the scene must change, use one calm passage of about a second that goes through a matching shape (`into`, `outof`, `melt` from `engine/flow.js`), or a plain soft cut on a word. At most two kinds per video.
+
+Helpers: `word`, `cleanSignoff`, `kit`, `actor`, `typed`, `foley` in `engine/set.js`; `paper`, `type`, `label`, `eye`, `dialog`, `clipping` in `engine/sour.js`; detailed models in `engine/studio-kit.sculta`.
 
 ## Every video gets its own world
 
@@ -10,7 +26,7 @@ The user's words: "make sure they differ", "visuals need more work, its kinda fa
 
 A prop floating in a black void looks unfinished. Give it the story's own backdrop (the quiz show puts its curtains behind every object). Best of all is **acting**: the little pixel critter creeping toward the right button and then leaping back on the wrong one says more than any label.
 
-## One long camera move, not cuts (the default since 16 December 2026)
+## The painted night walk (tried 16 December, the user disliked it: keep only the passages, never the painted walls)
 
 The user's words: "more punk, and watchdogs", graffiti, "make the people and car simpler and maybe ascii", "zoom into that flock camera and come out the humans eye, make it smooth, and like layered like in watchdogs where the city became a voiceline... just not random sped up cuts". `episodes/2026-12-16-data-v2/` is the model to follow, built with `engine/flow.js`:
 

@@ -27,3 +27,9 @@ export const foley = s => { const pan = i => ((i * 37) % 13) / 6.5 - 1, p = (at,
 // The lemon and the name.
 export function signoff(out, { paper, lemon, tag, ease }) { return { from: out, draw(g, t) { paper(g, 'black', t); const a = out + .12; if (t < a) return; const e = ease.back(clamp((t - a) / .2)); g.save(); g.translate(W / 2, 640); g.rotate(-.06); g.scale(e, e); lemon(g, -252, -260, 36); g.restore(); tag(g, 'Sour', 430, 1010, 330, prog(t, a + .06, a + .32, 'linear'), { seed: 41 }); tag(g, 'Solution', 545, 1220, 250, prog(t, a + .2, a + .5, 'linear'), { color: BONE, seed: 47 }); } }; }
 export const badge = (out, lemon) => (g, t) => { if (t < out) { g.save(); g.fillStyle = INK; g.beginPath(); g.arc(84, 148, 46, 0, 7); g.fill(); lemon(g, 52, 119, 4.5); g.restore(); } };
+
+// ---- the clean look (story.json: "look": "clean"). One font, no paint, no drips. ----
+// A plain big word that settles into place. at = the moment it is said. until = when it leaves.
+export const word = (g, text, y, size, t, at, o = {}) => { if (t < at) return; const i = prog(t, at, at + .22, 'out'), out = o.until ? 1 - prog(t, o.until - .2, o.until, 'in') : 1; if (out <= 0) return; g.save(); g.globalAlpha = i * out; g.translate(o.x ?? W / 2, y + (1 - i) * 26); let s = size; g.font = `${s}px "Archivo Black"`; s *= Math.min(1, 930 / g.measureText(text).width); type(g, text, 0, 0, s, { color: o.color || BONE, box: o.box || null, jit: 0 }); g.restore(); };
+// The lemon and the name, set in the same font as everything else.
+export function cleanSignoff(out, { paper, lemon, ease }) { return { from: out, draw(g, t) { paper(g, 'black', 0); const e = ease.out(clamp((t - out - .1) / .45)); if (e <= 0) return; g.save(); g.globalAlpha = e; lemon(g, W / 2 - 7 * 34, 520 + (1 - e) * 30, 34); g.restore(); word(g, 'Sour', 1130, 210, t, out + .22, { color: LIME }); word(g, 'Solution', 1320, 170, t, out + .34); } }; }
