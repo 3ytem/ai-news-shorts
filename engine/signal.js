@@ -14,7 +14,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { clamp, lerp, prog, ease } from './stage.js';
 export { THREE, clamp, lerp, prog, ease };
 export const W = 1080, H = 1920;
-export const LOOKS = { everyone: { key: '#ffb020' }, intermediate: { key: '#3fe0ff' }, advanced: { key: '#b8ff5a' } };
+export const LOOKS = { everyone: { key: '#ffb020' }, intermediate: { key: '#3fe0ff' }, advanced: { key: '#b8ff5a' }, sour: { key: '#d4ff1f' } };
 export const ALARM = '#ff2d3f', PALE = '#dfe9ee';
 export const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 const geoOf = o => { const list = []; o.updateWorldMatrix(true, true); o.traverse(m => { if (m.isMesh) { let g = m.geometry.clone().applyMatrix4(m.matrixWorld); if (g.index) g = g.toNonIndexed(); for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k); list.push(g); } }); return list.length > 1 ? mergeGeometries(list) : list[0]; };
@@ -45,7 +45,7 @@ export async function createStage(level, glbUrl) {
     crowd(name, count, { glow = false } = {}) {
       const im = new THREE.InstancedMesh(need(name), glow ? new THREE.MeshBasicMaterial({ fog: false }) : new THREE.MeshStandardMaterial({ roughness: .5 }), count); im.frustumCulled = false; scene.add(im);
       const d = new THREE.Object3D(), c = new THREE.Color();
-      im.put = (i, p) => { d.position.set(p.x || 0, p.y || 0, p.z || 0); d.rotation.set(0, p.ry || 0, 0); d.scale.set(p.sx ?? p.s ?? 1, p.sy ?? p.s ?? 1, p.sx ?? p.s ?? 1); d.updateMatrix(); im.setMatrixAt(i, d.matrix); im.setColorAt(i, c.set(p.color || '#fff').multiplyScalar(p.power ?? 1)); im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; };
+      im.put = (i, p) => { d.position.set(p.x || 0, p.y || 0, p.z || 0); d.rotation.set(p.rx || 0, p.ry || 0, p.rz || 0); d.scale.set(p.sx ?? p.s ?? 1, p.sy ?? p.s ?? 1, p.sx ?? p.s ?? 1); d.updateMatrix(); im.setMatrixAt(i, d.matrix); im.setColorAt(i, c.set(p.color || '#fff').multiplyScalar(p.power ?? 1)); im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; };
       return im;
     },
     drone(logo) {

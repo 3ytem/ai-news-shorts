@@ -10,8 +10,11 @@
   "dependencies": {
     "@ffmpeg-installer/darwin-arm64": "^4.1.5",
     "@ffmpeg-installer/ffmpeg": "^1.1.0",
+    "@fontsource/archivo-black": "^5.3.1",
     "@fontsource/b612-mono": "^5.3.1",
     "@fontsource/barlow-semi-condensed": "^5.0.0",
+    "@fontsource/sedgwick-ave-display": "^5.3.1",
+    "@fontsource/silkscreen": "^5.3.1",
     "@lobehub/icons-static-svg": "^1.107.0",
     "kokoro-js": "1.2.1",
     "opentype.js": "^2.0.2",

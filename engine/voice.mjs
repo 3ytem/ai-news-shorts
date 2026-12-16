@@ -29,12 +29,17 @@ function wordTimes(wav, text, dur) {
   let heard = '';
   if (fs.existsSync(WHISPER)) {
     const base = wav.replace(/\.wav$/, '.asr');
-    execFileSync('whisper-cli', ['-m', WHISPER, '-f', wav, '-ml', '1', '-sow', '-oj', '-of', base, '-np'], { stdio: 'ignore' });
-    const seg = JSON.parse(fs.readFileSync(base + '.json')).transcription.filter(s => norm(s.text));
+    execFileSync('whisper-cli', ['-m', WHISPER, '-f', wav, '-dtw', 'base.en', '-ojf', '-of', base, '-np', '-nfa'], { stdio: 'ignore' });
+    const toks = JSON.parse(fs.readFileSync(base + '.json')).transcription.flatMap(x => x.tokens).filter(t => !t.text.startsWith('[_') && t.t_dtw >= 0), seg = [];
+    for (const t of toks) { if (t.text.includes('%')) seg.push({ text: 'percent', mid: t.t_dtw / 100 }); else if (/^\s/.test(t.text) || !seg.length) seg.push({ text: t.text, mid: t.t_dtw / 100 }); else seg.at(-1).text += t.text; }
     heard = seg.map(s => s.text.trim()).join(' ');
+    // The model marks the middle of a word. Its start is the last quiet moment before that, or halfway back to the previous word.
+    const raw = fs.readFileSync(wav).subarray(44), amp = new Int16Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + (raw.length & ~1))), level = t => { let s = 0; const i = Math.round(t * 16000); for (let k = i; k < i + 320 && k < amp.length; k++) s += (amp[k] / 32768) ** 2; return Math.sqrt(s / 320); };
+    seg.forEach((w, i) => { const prev = i ? seg[i - 1].mid : -.3; let at = null; for (let t = w.mid - .02; t > Math.max(0, prev + .04); t -= .01) if (level(t) < .012) { at = t + .02; break; } w.at = Math.max(0, at ?? w.mid - Math.min(.13, (w.mid - prev) * .5)); });
     let j = 0;
     for (const t of times) for (let k = j; k < Math.min(seg.length, j + 5); k++)
-      if (norm(seg[k].text) === norm(t.w)) { t.at = seg[k].offsets.from / 1000; t.hit = true; j = k + 1; break; }
+      if (norm(seg[k].text) === norm(t.w)) { t.at = seg[k].at; t.hit = true; j = k + 1; break; }
+    if (times.filter(t => t.hit).length < times.length * .7) throw new Error('could not line the voice up with the script; heard: ' + heard);
     // Spread unmatched words evenly between matched neighbours.
     for (let i = 0; i < times.length; i++) if (!times[i].hit) {
       let e = i; while (e < times.length && !times[e].hit) e++;
@@ -46,7 +51,21 @@ function wordTimes(wav, text, dur) {
   return { words: times.map(({ w, at }) => ({ w, at: +at.toFixed(3) })), heard };
 }
 
+// A mic chain: clear the mud, add presence, even out the level.
+const MIC = 'highpass=f=80,equalizer=f=260:t=q:w=1:g=-2.5,equalizer=f=3300:t=q:w=1.1:g=3,treble=g=2.5:f=8500,acompressor=threshold=-22dB:ratio=3.5:attack=6:release=110:makeup=2';
+// One continuous take of the whole script (voice/full.wav), cut into beats where the words fall.
+function fullTake(story, file, work) {
+  const wav = path.join(work, 'full.wav'), clean = path.join(work, 'full48.wav');
+  execFileSync(FFMPEG, ['-y', '-v', 'error', '-i', file, '-ac', '1', '-af', MIC + (story.voice?.tempo ? `,atempo=${story.voice.tempo}` : ''), '-ar', String(SR), clean]);
+  const pcm = trim(readPcm(clean)); let peak = 0; for (const x of pcm) peak = Math.max(peak, Math.abs(x)); for (let i = 0; i < pcm.length; i++) pcm[i] *= .85 / peak;
+  fs.writeFileSync(wav + '.f32', Buffer.from(pcm.buffer, pcm.byteOffset, pcm.byteLength)); execFileSync(FFMPEG, ['-y', '-v', 'error', '-f', 'f32le', '-ar', String(SR), '-ac', '1', '-i', wav + '.f32', '-ar', '16000', wav]);
+  const dur = pcm.length / SR, { words, heard } = wordTimes(wav, story.beats.map(b => b.show || b.say).join(' '), dur);
+  let n = 0; const beats = story.beats.map(b => { const c = (b.show || b.say).split(/\s+/).filter(w => norm(w)).length, ws = words.slice(n, n += c); return { from: ws[0].at, words: ws }; });
+  return { pcm, dur, heard, beats: beats.map((b, i) => ({ ...b, to: beats[i + 1] ? beats[i + 1].from - .05 : dur })) };
+}
 export async function speak(story, dir, work) {
+  const take = ['wav', 'm4a', 'mp3'].map(e => path.join(dir, 'voice', 'full.' + e)).find(f => fs.existsSync(f));
+  if (take) return fullTake(story, take, work);
   const todo = [], plan = story.beats.map((b, i) => {
     const wav = path.join(work, `beat${i}.wav`), stamp = wav + '.txt', raw = wav + '.raw.wav';
     const own = ['wav', 'm4a', 'mp3'].map(e => path.join(dir, 'voice', `${i + 1}.${e}`)).find(f => fs.existsSync(f));

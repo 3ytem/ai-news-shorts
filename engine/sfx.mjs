@@ -1,5 +1,5 @@
 // Small physical noises, synthesised so there is nothing to license. No music.
-import { SR } from './voice.mjs';
+import fs from 'node:fs'; import path from 'node:path'; import { SR, readPcm } from './voice.mjs'; import { music } from './music.mjs';
 const make = (sec, f) => { const a = new Float32Array(Math.floor(sec * SR)); for (let i = 0; i < a.length; i++) a[i] = f(i / SR, i); return a; };
 const tone = (t, hz, d) => Math.sin(2 * Math.PI * hz * t) * Math.exp(-t * d);
 let seed = 7; const noise = () => { seed = (seed * 16807) % 2147483647; return seed / 1073741823.5 - 1; };
@@ -22,18 +22,35 @@ export const SFX = {
   whoosh:() => { let y = 0; return make(.6, t => { const k = .04 + .4 * Math.sin(Math.PI * t / .6) ** 2; y += k * (noise() - y); return y * Math.sin(Math.PI * t / .6) ** 2; }); },
   rise:  () => { let p = 0; return make(1, t => { p += (140 + 900 * t * t) / SR; return (Math.sin(2 * Math.PI * p) * .4 + noise() * .15) * t * t; }); },
   lock:  () => { const f = lp(.4); return make(.5, t => f(noise()) * Math.exp(-t * 70) + (tone(t, 523, 9) + tone(t, 787, 12) + tone(t, 1310, 16)) * .22); },
+  // --- sour style: street and print-shop noises ---
+  spray: () => { let a = 0, b = 0; return make(.55, t => { const x = noise(); a += .55 * (x - a); b += .12 * (a - b); return (a - b) * Math.min(1, t * 40, (.55 - t) * 9) * (.85 + .15 * Math.sin(t * 60)); }); },
+  rattle:() => { const f = lp(.5); return make(.5, t => { const k = t % .115; return (f(noise()) * Math.exp(-k * 120) + tone(k, 3100, 70) * .5 + tone(k, 4700, 90) * .3) * (.6 + .4 * Math.cos(t * 9)); }); },
+  tear:  () => { const f = lp(.6); let h = 1; return make(.42, (t, i) => { if (i % 150 === 0) h = Math.abs(noise()); return (noise() - f(noise()) * .4) * h * Math.sin(Math.PI * Math.min(1, t / .42)) * .9; }); },
+  rip:   () => { const f = lp(.4); return make(.2, t => f(noise()) * (Math.sin(t * 900 + 4000 * t * t) > 0 ? 1 : .2) * Math.exp(-t * 9)); },
+  shatter:() => { const fs = [1900, 2750, 3600, 4400, 5900, 7200]; return make(.9, t => (noise() * Math.exp(-t * 40) + fs.reduce((s, f, i) => s + Math.sin(2 * Math.PI * f * t + i) * Math.exp(-Math.max(0, t - i * .035) * (14 + i * 3)) * (t > i * .035), 0) * .13)); },
+  bricks:() => { const f = lp(.16); return make(.9, t => { let s = 0; for (const [o, g] of [[0, 1], [.07, .6], [.15, .5], [.27, .35], [.41, .25]]) if (t > o) s += g * Math.exp(-(t - o) * 26); return f(noise()) * s * 1.7 + Math.sin(2 * Math.PI * 58 * t) * Math.exp(-t * 9) * .8; }); },
+  stamp: () => { const f = lp(.3); return make(.22, t => f(noise()) * Math.exp(-t * 55) * 1.3 + tone(t, 110, 24) * .9); },
+  blip:  () => make(.11, t => (Math.sin(2 * Math.PI * (t < .05 ? 660 : 990) * t) > 0 ? .22 : -.22) * Math.min(1, (.11 - t) * 60)), // 8-bit
+  shutdown:() => { let p = 0; return make(.35, t => { p += 520 * Math.exp(-t * 9) / SR; return Math.sin(2 * Math.PI * p) * Math.min(1, (.35 - t) * 14) * .5; }); },
   rotor: () => { const f = lp(.25); return make(1.2, t => (f(noise()) * .5 + Math.sin(2 * Math.PI * 118 * t) * .25 + Math.sin(2 * Math.PI * 236 * t) * .12) * (.65 + .35 * Math.sin(2 * Math.PI * 29 * t)) * Math.sin(Math.PI * t / 1.2)); },
 };
 // A low, uneasy hum with a slow pulse. Generated, so nothing to license and it never takes a share of the revenue.
 function hum(total) { const f = lp(.015); return make(total, t => (Math.sin(2 * Math.PI * 55 * t) * .5 + Math.sin(2 * Math.PI * 55.6 * t) * .5 + Math.sin(2 * Math.PI * 82.4 * t + Math.sin(t * .7)) * .3 + f(noise()) * 3) * (.75 + .25 * Math.sin(t * .9)) + tone(t % .6, 62, 16) * .9 * (Math.floor(t / .6) % 4 !== 3)); }
-// Voice always wins: everything else drops while someone is speaking and comes back in the gaps.
-export function mix(total, voice, sounds, bed = 0) {
-  const n = Math.ceil(total * SR), say = new Float32Array(n), rest = new Float32Array(n);
-  const add = (to, pcm, at, g) => { const o = Math.round(at * SR); for (let i = 0; i < pcm.length; i++) if (o + i >= 0 && o + i < n) to[o + i] += pcm[i] * g; };
-  if (bed) { const b = hum(total); for (let i = 0; i < n; i++) rest[i] += b[i] * bed * Math.min(1, i / SR * 3, (n - i) / SR * 1.5); }
-  for (const v of voice) add(say, v.pcm, v.from, 1);
-  for (const s of sounds) { if (!SFX[s.type]) throw new Error(`no sound called "${s.type}"`); if (!isFinite(s.at)) throw new Error(`sound "${s.type}" has no time`); add(rest, SFX[s.type](), s.at, s.gain ?? .25); }
-  let env = 0; const up = 1 - Math.exp(-1 / (.012 * SR)), down = 1 - Math.exp(-1 / (.22 * SR)), out = new Float32Array(n); let sv = 0, sr = 0;
-  for (let i = 0; i < n; i++) { const x = Math.abs(say[i]); env += (x > env ? up : down) * (x - env); rest[i] *= 1 / (1 + 40 * env); if (env > .02) { sv += say[i] ** 2; sr += rest[i] ** 2; } out[i] = Math.tanh(say[i] + rest[i]); }
+// A real sound beats a generated one: sounds/<name>.wav|mp3|aif|flac|ogg replaces the built-in of that name, or adds a new one.
+const LIB = path.resolve(import.meta.dirname, '../sounds');
+const load = type => { const f = ['wav', 'mp3', 'aif', 'aiff', 'flac', 'ogg', 'm4a'].map(e => path.join(LIB, `${type}.${e}`)).find(f => fs.existsSync(f)); return f ? readPcm(f) : SFX[type]?.(); };
+// Short room, so nothing sounds like it was made in a vacuum.
+function room(L, R, wet = .16) { for (const [ch, taps] of [[L, [1557, 1777, 2137]], [R, [1617, 1867, 2053]]]) { const out = new Float32Array(ch.length); for (const d of taps) { const len = d * 1.4 | 0, buf = new Float32Array(len); let p = 0, lpv = 0; for (let i = 0; i < ch.length; i++) { const y = buf[p]; lpv += .38 * (y - lpv); buf[p] = ch[i] + lpv * .74; p = (p + 1) % len; out[i] += y; } } for (let i = 0; i < ch.length; i++) ch[i] += out[i] * wet / 3; } }
+// Voice always wins: everything else drops while someone is speaking and comes back in the gaps. Stereo, interleaved.
+export function mix(total, voice, sounds, bed = 0, score = null) {
+  const n = Math.ceil(total * SR), say = new Float32Array(n), L = new Float32Array(n), R = new Float32Array(n);
+  for (const v of voice) { const o = Math.round(v.from * SR); for (let i = 0; i < v.pcm.length && o + i < n; i++) say[o + i] += v.pcm[i]; }
+  for (const s of sounds) { const pcm = load(s.type); if (!pcm) throw new Error(`no sound called "${s.type}"`); if (!isFinite(s.at)) throw new Error(`sound "${s.type}" has no time`);
+    const o = Math.round(s.at * SR), g = s.gain ?? .25, pan = s.pan ?? 0, l = g * Math.min(1, 1 - pan), r = g * Math.min(1, 1 + pan); for (let i = 0; i < pcm.length; i++) if (o + i >= 0 && o + i < n) { L[o + i] += pcm[i] * l; R[o + i] += pcm[i] * r; } }
+  room(L, R); if (bed) { const b = hum(total); for (let i = 0; i < n; i++) { const x = b[i] * bed * Math.min(1, i / SR * 3, (n - i) / SR * 1.5); L[i] += x; R[i] += x; } }
+  const m = score && music(total, score), depth = score?.duck ?? 12;
+  let env = 0, sv = 0, sr = 0; const up = 1 - Math.exp(-1 / (.012 * SR)), down = 1 - Math.exp(-1 / (.2 * SR)), out = new Float32Array(n * 2);
+  for (let i = 0; i < n; i++) { const x = Math.abs(say[i]); env += (x > env ? up : down) * (x - env); const gf = 1 / (1 + 30 * env), gm = 1 / (1 + depth * env), l = L[i] * gf + (m ? m[0][i] * gm : 0), r = R[i] * gf + (m ? m[1][i] * gm : 0);
+    if (env > .03) { sv += say[i] ** 2; sr += (l * l + r * r) / 2; } out[i * 2] = Math.tanh(say[i] + l); out[i * 2 + 1] = Math.tanh(say[i] + r); }
   out.margin = 10 * Math.log10(sv / (sr || 1e-9)); return out;
 }

@@ -2,3 +2,5 @@ node_modules/
 models-cache/
 episodes/*/work/
 .DS_Store
+sounds/*
+!sounds/README.md

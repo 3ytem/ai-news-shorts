@@ -1,0 +1,9 @@
+# Sour Solution props
+brick = box(0.42, 0.94, 0.43) | bevel(all, 0.035)
+octagon = cyl(1.9, 0.16, segs=8, axis=x) | rot(22.5, 0, 0)
+octagon_rim = cyl(2.08, 0.1, segs=8, axis=x) | rot(22.5, 0, 0)
+signpole = cyl(0.1, 6, segs=12)
+block = box(0.98, 0.98, 1.1, z0=0) | bevel(top_rim, 0.06)
+crt_shell = box(3.2, 4.6, 3.8) | bevel(all, 0.28, segs=3) | cut(box(0.5, 3.5, 2.75, at=(1.55, 0.35, 0.1)))
+crt_knobs = cyl(0.17, 0.3, segs=18, axis=x, at=[(1.65, -1.85, 1.0), (1.65, -1.85, 0.4)]) | add(box(0.2, 0.5, 0.06, at=[(1.6, -1.85, -0.4), (1.6, -1.85, -0.6), (1.6, -1.85, -0.8), (1.6, -1.85, -1.0)]))
+crt_ears = tube([(0, 0.2, 1.8), (-0.3, 1.5, 3.9)], r=0.05) | add(tube([(0, -0.2, 1.8), (-0.3, -1.6, 3.7)], r=0.05)) | add(sphere(0.12, segs=14, at=(-0.3, 1.5, 3.9))) | add(sphere(0.12, segs=14, at=(-0.3, -1.6, 3.7)))
