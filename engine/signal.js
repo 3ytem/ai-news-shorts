@@ -26,14 +26,14 @@ export async function createStage(level, glbUrl) {
   const camera = new THREE.PerspectiveCamera(34, W / H, .1, 500);
   scene.add(new THREE.HemisphereLight('#9fc3d6', '#0a0f14', .9)); const sun = new THREE.DirectionalLight('#cfe6f2', 1.5); scene.add(sun, sun.target);
   const gltf = await new GLTFLoader().loadAsync(glbUrl), geo = {}, edgeGeo = {};
-  for (const o of [...gltf.scene.children]) geo[o.name] = geoOf(o);
+  const nodes = [...gltf.scene.children]; for (const o of nodes) geo[o.name] = geoOf(o);
   const need = n => { if (!geo[n]) throw new Error(`no Forma part "${n}"`); return geo[n]; };
   const edges = n => edgeGeo[n] ??= new LineSegmentsGeometry().fromEdgesGeometry(new THREE.EdgesGeometry(need(n), 28));
   const line = (color, width, opacity = 1) => { const m = new LineMaterial({ color, linewidth: width, transparent: true, opacity, fog: true }); m.resolution.set(W, H); return m; };
 
   const clock = { value: 0 };
   const stage = {
-    THREE, scene, camera, renderer, look, geo, fx: { glitch: 0, flash: 0, dim: 0 }, ui: [],
+    THREE, scene, camera, renderer, look, geo, nodes, fx: { glitch: 0, flash: 0, dim: 0 }, ui: [],
     // A dark solid with lit edges. opts: fill, edge, width, glow (solid light)
     prop(name, { fill = '#10181e', edge = PALE, width = 2, glow = false, edgeOpacity = .9 } = {}) {
       const g = new THREE.Group(), mesh = new THREE.Mesh(need(name), glow ? new THREE.MeshBasicMaterial({ color: fill, fog: false }) : new THREE.MeshStandardMaterial({ color: fill, roughness: .55, metalness: .2, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
@@ -118,7 +118,7 @@ frameOf(o, pad = 18) { // tight box from the real vertices, not the loose 3D bou
       vec2 d=(u-.5); float ca=.0016+.014*g; vec3 c=vec3(texture2D(tDiffuse,u+d*ca*2.+vec2(.006*g,0.)).r,texture2D(tDiffuse,u).g,texture2D(tDiffuse,u-d*ca*2.-vec2(.006*g,0.)).b);
       c*=.93+.07*sin(v.y*1920.*1.5708); c+=(h(v*vec2(1080.,1920.)+t)-.5)*.045; c*=1.-.55*smoothstep(.35,.85,length(d*vec2(.85,1.)));
       c=mix(c,alarm*(.35+dot(c,vec3(.4))),flash*.55); c*=1.-dim; gl_FragColor=vec4(c,1.); }` });
-  composer.addPass(last);
+  composer.addPass(last); stage.composer = composer;
   stage.render = t => { clock.value = t; const u = last.uniforms; u.t.value = t; u.g.value = clamp(stage.fx.glitch); u.flash.value = clamp(stage.fx.flash); u.dim.value = clamp(stage.fx.dim); composer.render(); };
   return stage;
 }

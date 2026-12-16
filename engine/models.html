@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/","signal":"/engine/signal.js","sour":"/engine/sour.js","set":"/engine/set.js","studio":"/engine/studio.js"}}</script>
+<canvas id="out" width="1080" height="1920"></canvas>
+<script type="module">
+import { createStage, makeInk } from 'sour'; import { studio } from 'studio'; import * as THREE from 'three';
+const q = new URLSearchParams(location.search), stage = await createStage('sour', q.get('glb')), st = studio(stage), ink = makeInk(), g = document.getElementById('out').getContext('2d'), floor = st.plane('#b9b4a6'); stage.scene.background = new THREE.Color('#b9b4a6');
+const shown = new Map();
+window.look = (names, az, el, raw, zoom = 1) => { for (const m of shown.values()) m.visible = false; const on = names.split('+').map(n => { if (!shown.has(n)) shown.set(n, n === 'YOU' ? st.figure().stride(.12, 2) : n === 'YOU2' ? st.figure().pose() : n === 'CAR' ? st.car() : st.model(n)); const m = shown.get(n); m.visible = true; return m; });
+  const box = new THREE.Box3(); on.forEach(m => box.expandByObject(m)); const c = box.getCenter(new THREE.Vector3()), r = box.getSize(new THREE.Vector3()).length() / 2; floor.position.y = box.min.y - .001;
+  st.light({ x: c.x, y: c.y, z: c.z, az: az + 45, size: r * 1.6 }); st.ao.updateGtaoMaterial({ radius: r * .12 }); stage.shot({ x: c.x, y: c.y, z: c.z, dist: r * 4.6 / zoom, az, el, fov: 30, fog: [1e3, 2e3] }); stage.render(0); g.drawImage(raw ? stage.renderer.domElement : ink(stage.renderer.domElement, 0, { mode: 'studio', gain: 1.1 }), 0, 0); return g.canvas.toDataURL('image/jpeg', .92); };
+window.ready = true;
+</script>

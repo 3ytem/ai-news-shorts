@@ -1,0 +1,5 @@
+# Only what this story needs on top of engine/studio-kit.sculta
+road_slab = paint(box(60, 6.4, 0.1, at=(0, 0, -0.05)), 0.17, 0.17, 0.175, 0.95)
+road_kerb = grey(box(60, 0.3, 0.2, at=[(0, 3.35, 0.02), (0, -3.35, 0.02)]))
+dash_bar = bone(box(1.5, 0.12, 0.012, at=(0, 0, 0.006)))
+desk_top = coal(box(5, 7, 0.2, at=(0, 0, -0.1)))

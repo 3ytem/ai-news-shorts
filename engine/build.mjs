@@ -8,7 +8,7 @@ if (bad.length) { console.error('Not building:\n - ' + bad.join('\n - ')); proce
 if (args.includes('--words')) { const v = await speak(story, dir, work); console.log(v.heard, v.dur); for (const b of v.beats || []) console.log(b.words.map(w => `${w.w}@${w.at.toFixed(2)}`).join(' ')); process.exit(0); }
 if (args.includes('--check')) { console.log('story checks out'); process.exit(0); }
 
-fs.writeFileSync(path.join(work, 'all.sculta'), letters(story.letters) + logos(story.logos) + (['signal', 'sour'].includes(story.style) ? fs.readFileSync(path.join(ROOT, 'engine/signal-kit.sculta'), 'utf8') + '\n' : '') + (story.style === 'sour' ? fs.readFileSync(path.join(ROOT, 'engine/sour-kit.sculta'), 'utf8') + '\n' : '') + fs.readFileSync(path.join(dir, 'props.sculta'), 'utf8'));
+fs.writeFileSync(path.join(work, 'all.sculta'), letters(story.letters) + logos(story.logos) + (['signal', 'sour'].includes(story.style) ? fs.readFileSync(path.join(ROOT, 'engine/signal-kit.sculta'), 'utf8') + '\n' : '') + (story.style === 'sour' ? fs.readFileSync(path.join(ROOT, 'engine/sour-kit.sculta'), 'utf8') + '\n' : '') + (story.studio ? fs.readFileSync(path.join(ROOT, 'engine/studio-kit.sculta'), 'utf8') + '\n' : '') + fs.readFileSync(path.join(dir, 'props.sculta'), 'utf8'));
 execFileSync(path.join(ROOT, 'node_modules/.bin/sculta-3d'), ['eval', '--strict', '--scene', '--out', path.join(work, 'props.glb'), path.join(work, 'all.sculta')], { stdio: ['ignore', 'ignore', 'inherit'] });
 const voice = await speak(story, dir, work);
 let at = story.lead ?? 0.12;

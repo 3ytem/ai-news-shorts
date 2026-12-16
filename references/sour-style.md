@@ -6,13 +6,25 @@ The user's brief: "pretty punk... ascii pixel art etc the whole nine yards, graf
 
 ## Every video gets its own world
 
-The user's words: "make sure they differ", "visuals need more work, its kinda falling off". What stays the same is the lemon, the fonts, lime and red, the print texture and the captions. Everything else should be new. Used so far: city and drones (stopping), server room (agents), hospital-dark room (permadeath), reading thoughts (gaberil), Watch Dogs-like surveillance city (watched), alarm box at night (alarm), chess board and coins (chess), toy car and crayon drawings (carpool), TV quiz show with red curtains (quiz), cursed VHS tape and a wall of old TVs (tape). Add yours to this list.
+The user's words: "make sure they differ", "visuals need more work, its kinda falling off". What stays the same is the lemon, the fonts, lime and red, the print texture and the captions. Everything else should be new. Used so far: city and drones (stopping), server room (agents), hospital-dark room (permadeath), reading thoughts (gaberil), Watch Dogs-like surveillance city (watched), alarm box at night (alarm), chess board and coins (chess), toy car and crayon drawings (carpool), TV quiz show with red curtains (quiz), cursed VHS tape and a wall of old TVs (tape), you in a hamster wheel that stamps out data, in bright flat-colour sets (data). Add yours to this list.
 
 A prop floating in a black void looks unfinished. Give it the story's own backdrop (the quiz show puts its curtains behind every object). Best of all is **acting**: the little pixel critter creeping toward the right button and then leaping back on the wrong one says more than any label.
 
+## Models must not look lazy
+
+The user called the earlier 3D "pretty lazy": one grey shape per object, no shadow, and a coarse dot print that hid what detail there was. The fix is `engine/studio.js` with `"studio": true` in `story.json`, and it is now the normal way to show objects:
+
+- Build things from 5 to 15 named parts, each with its own material (bolts, seams, cables, vents, a lens with glass). Parts sharing a prefix are one model: `st.model('car')` gathers `car_*`. `engine/studio-kit.sculta` already has a car, street camera, camera mast, jointed person, phone, front door and wall, power meter, gavel, hand counter, rubber stamp, handcuffs, cardboard box, hamster wheel, and data blocks. Reuse and improve those before making new ones.
+- **Look before you use it:** `node engine/models.mjs engine/studio-kit.sculta out.jpg "car,eyecam,YOU"` photographs each model from two sides. If you can't tell what it is in half a second, it isn't finished.
+- `st.figure()` is a poseable person (`pose`, `stride`). Let it act: peeking over a payslip, climbing out of a window, ignoring a neighbour. It carries a story better than any label.
+- Light every shot with `st.light(...)` and print with `{ mode: 'studio' }`. Put the set on one flat colour (`st.sheet` catches the shadow) and change that colour between shots. White things burn out easily: keep `power` under 2 for a white car on a dark road.
+- Two surfaces at the same height flicker in squares. Keep them at least .05 apart.
+- A `st.card` that belongs to a model (license plate) must not go through `k.keep`, or `show` hides it.
+- This Forma version has no `%`, no `floor`, and won't take a list of shapes as one shape: use `at=[...]`, `array` and `radial`.
+
 ## Pace
 
-The user wants it to hold people with short attention spans. A new shot about every 1.5 s or faster, something new landing on nearly every stressed word inside it, and no shot that only holds. 25 to 30 seconds in total.
+The user wants it to hold people with short attention spans. Then they said it had become "a bit too fast, even just half a second longer", so viewers can take in what is going on. So: a new shot about every 2 to 2.5 s, something new landing on the stressed words inside it, one thing to read at a time, and a moment to read it after the voice stops. Length follows the story, 30 to 80 seconds.
 
 ## One scene turns into the next
 
@@ -49,7 +61,7 @@ Real quotes from the AI or the investigators beat any line we could write. Look 
 
 ## Pacing
 
-Set `"pace": {"comma": 0.1, "stop": 0.2}` in every `story.json`. Speech models pause at random (0.3 to 0.7 s), which the user noticed as "weird pacing"; this resets every silence. Then choose the few long ones yourself with `pause` on a beat: about 0.3 normally, 0.5 to 0.7 only just before or after the line that should land. Keep shot lengths even too: nothing over about 2 seconds unless it's the quiet moment.
+Set `"pace": {"comma": 0.28, "stop": 0.78}` in every `story.json` (it was 0.1 and 0.2 until the user asked for half a second more). Speech models pause at random (0.3 to 0.7 s), which the user noticed as "weird pacing"; this resets every silence. Then choose the few long ones yourself with `pause` on a beat: about 0.9 between beats, 1.1 just before or after the line that should land. Keep shot lengths even too: few over 3 seconds.
 
 ## Rules
 
@@ -85,3 +97,5 @@ Set `"pace": {"comma": 0.1, "stop": 0.2}` in every `story.json`. Speech models p
 - The `strange` voice is easily buried: keep slams off those words and put the sting just after them. Then check the transcription still hears the line.
 - A wrong sound name stops the render; the list is in `engine/sfx.mjs`.
  `cue(beat, 'word', nth)` gives the moment a word is said.
+- Short words that flip the meaning ("isn't", "can't", "didn't") get swallowed: "America isn't China" came out as "America is in China" in four takes of six. Write "is not", and read the final transcription for exactly this kind of mistake.
+- A sound effect on the first letter of a name can change it ("Flock" was heard as "Block"). Keep transitions and hits at least .3 s away from names.
