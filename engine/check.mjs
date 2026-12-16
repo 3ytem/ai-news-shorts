@@ -8,6 +8,7 @@ export function check(story, dir) {
   if (!story.claims?.length) bad.push('no claims listed');
   (story.claims || []).forEach((c, i) => { for (const k of ['says', 'source', 'quote']) if (!c[k]) bad.push(`claim ${i + 1} has no ${k}`); });
   if (!(story.claims || []).some(c => c.primary)) bad.push('no claim cites a primary source (company post, paper, filing, system card)');
+  if (story.style === 'sour' && !(story.hashtags?.length >= 3)) warn.push('no hashtags yet: add 5 to 8, starting with the three that matter most');
   if (!story.fairness) bad.push('missing "fairness": which beat gives the context that cuts against the hook');
   const kind = story.kind || 'news';
   if (!['news', 'experiment', 'weird'].includes(kind)) bad.push('kind must be news, experiment or weird');

@@ -33,7 +33,7 @@ Read `references/levels.md` before writing. Default to **intermediate** when the
 5. **Build props and action**: `props.sculta` and `scene.js`. Read `references/sour-style.md` first. (`signal-style.md` and `bench-style.md` are earlier looks the user moved on from.)
 6. **Look at it.** `--sheet` renders 18 frames across the video; `--stills 2.9,3.1` renders exact moments. Read the resulting `work/sheet.jpg` and fix what's wrong before any full render. Check: can every number be read at phone size, is the subject's face visible, is anything cropped or behind the caption, does the action land on the word?
 7. **Render** with no flag. Output: `short.mp4`, `cover.jpg`. Check the "heard back" lines match the script, because that is the voice being transcribed again; fix mispronunciations by spelling the word out in `say` and putting the normal spelling in `show`.
-8. **Hand over** the video path, title, description with sources, and whether the altered-content label applies. Uploading is the user's call; never upload without being asked.
+8. **Hand over** the video path, title, description with sources and the `hashtags` on its last line (5 to 8: #AI, the company, then the topic; only ones the video is really about), and whether the altered-content label applies. Uploading is the user's call; never upload without being asked.
 
 ## Voice
 

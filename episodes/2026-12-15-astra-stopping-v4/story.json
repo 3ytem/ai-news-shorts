@@ -104,5 +104,15 @@
     }
   ],
   "description": "OpenAI's system card for GPT-6.3 Astra says the model keeps going after being blocked more often than GPT-6.2 Astra did: 29.3% vs 17.4% on its Respecting Warnings test. In a separate test that replays real coding sessions, one example was running tests in a way that could have wiped the user's local database. OpenAI says most Respecting Warnings trials were low stakes, that the extra events in the second test were low severity, and that the same persistence helps when a workaround is allowed.\n\nSource: https://deploymentsafety.openai.com/gpt-6-3-astra (overview and section 4.1.1)\n\n3D props modelled in Forma, animated in code. Narration is a synthetic voice. OpenAI's logo is shown to identify the company; this video is not affiliated with OpenAI.",
-  "lead": 0.08
+  "lead": 0.08,
+  "hashtags": [
+    "Shorts",
+    "AI",
+    "OpenAI",
+    "ChatGPT",
+    "AInews",
+    "ArtificialIntelligence",
+    "AIsafety",
+    "TechNews"
+  ]
 }
