@@ -6,7 +6,7 @@
 @font-face{font-family:B612;font-weight:400;src:url(/node_modules/@fontsource/b612-mono/files/b612-mono-latin-400-normal.woff2)}
 @font-face{font-family:B612;font-weight:700;src:url(/node_modules/@fontsource/b612-mono/files/b612-mono-latin-700-normal.woff2)}
 body{margin:0;background:#000}canvas{height:100vh}</style>
-<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/","signal":"/engine/signal.js","sour":"/engine/sour.js"}}</script>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/","signal":"/engine/signal.js","sour":"/engine/sour.js","set":"/engine/set.js"}}</script>
 <canvas id="out" width="1080" height="1920"></canvas>
 <script type="module">
 import { createStage, makeInk, turn, sheet, zine, lemon, label, paper, clamp, W, H, INK, BONE, LIME } from 'sour'; import { tapeChunks } from '/engine/stage.js';
@@ -34,5 +34,10 @@ const names = new Map(Object.entries(turn).map(([k, f]) => [f, k])), auto = mod.
 window.sounds = [...auto, ...(mod.sounds ? mod.sounds({ ...ctx, shots }) : [])]; console.info('sounds', window.sounds.length); window.music = mod.music ? mod.music(ctx) : null;
 window.frame = t => { const N = window.draft ? 1 : 3; out.globalAlpha = 1; for (let s = 0; s < N; s++) { picture(gf, Math.max(0, t + (s / N - .33) / 60)); out.globalAlpha = 1 / (s + 1); out.drawImage(F, 0, 0); } out.globalAlpha = 1; over?.(out, t); if (t < (tl.beats.at(-1).to + .25)) zine(out, chunks, t, tl.alarm || []); };
 window.grab = (t, q = .94) => { window.frame(t); return document.getElementById('out').toDataURL('image/jpeg', q); };
+// Look at the finished layout a few times a second: which words sit on top of each other, and which run off the screen?
+window.audit = (step = .2) => { const seen = new Map(), add = (k, t) => { const e = seen.get(k) || { n: 0, at: t }; e.n++; seen.set(k, e); }, busy = t => shots.some((s, i) => { const v = s.via; if (!v || !i) return false; const a = s.from - v[1] * (v[3] ?? .5); return t > a - .02 && t < a + v[1] + .14; }) || shots.some(s => t - s.from >= 0 && t - s.from < .14);
+  for (let t = .2; t < tl.duration - .1; t += step) { if (busy(t)) continue; window.trace = []; picture(gf, t); over?.(gf, t); if (t < (tl.beats.at(-1).to + .25)) zine(gf, chunks, t, tl.alarm || []); const b = window.trace; window.trace = null;
+    for (let i = 0; i < b.length; i++) { const p = b[i]; if (p.w > 40 && (p.x < -6 || p.x + p.w > W + 6)) add(`"${p.text}" runs off the screen`, t); for (let j = i + 1; j < b.length; j++) { const q = b[j], ix = Math.min(p.x + p.w, q.x + q.w) - Math.max(p.x, q.x), iy = Math.min(p.y + p.h, q.y + q.h) - Math.max(p.y, q.y); if (ix <= 0 || iy <= 0 || (p.text.startsWith('caption') && q.text.startsWith('caption'))) continue; if (ix * iy > .13 * Math.min(p.w * p.h, q.w * q.h)) add(`"${p.text}" and "${q.text}" overlap`, t); } } }
+  return [...seen].filter(([, e]) => e.n >= 2).map(([k, e]) => `${e.at.toFixed(1)}s ${k}`); };
 window.ready = true;
 </script>

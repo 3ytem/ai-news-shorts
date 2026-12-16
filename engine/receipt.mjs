@@ -6,7 +6,7 @@ const b = await puppeteer.launch({ executablePath: process.env.CHROME || '/Appli
 try {
   const p = await b.newPage(); await p.setViewport({ width: 540, height: 960, deviceScaleFactor: 2 });
   const r = await p.goto(url, { waitUntil: 'networkidle2', timeout: 60000 }); console.log('status', r.status(), await p.title());
-  const box = await p.evaluate(words => {
+  const box = await p.evaluate(async words => {
     const flat = s => s.replace(/\s+/g, ' ');
     const el = [...document.querySelectorAll('p,li,td,h1,h2,h3,figcaption,pre,code,blockquote,div,span')].filter(e => flat(e.textContent).includes(words)).sort((a, b) => a.textContent.length - b.textContent.length)[0];
     if (!el) return null;
@@ -15,7 +15,7 @@ try {
     let s = ''; const map = []; for (const n of nodes) for (let i = 0; i < n.length; i++) { const c = /\s/.test(n.data[i]) ? ' ' : n.data[i]; if (c === ' ' && s.endsWith(' ')) continue; s += c; map.push([n, i]); }
     const a = s.indexOf(words); if (a < 0) return null;
     const range = document.createRange(); range.setStart(...map[a]); const [n, i] = map[a + words.length - 1]; range.setEnd(n, i + 1);
-    el.scrollIntoView({ block: 'center' });
+    for (let i = 0; i < 3; i++) { el.scrollIntoView({ block: 'center' }); await new Promise(r => setTimeout(r, 700)); } // slow pages move things while loading
     for (const e of document.querySelectorAll('*')) { const c = getComputedStyle(e); if (c.position === 'fixed' || c.position === 'sticky') e.style.visibility = 'hidden'; }
     return [...range.getClientRects()].map(r => ({ x: r.x * 2, y: r.y * 2, w: r.width * 2, h: r.height * 2 }));
   }, words);

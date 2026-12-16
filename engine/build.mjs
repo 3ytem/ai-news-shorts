@@ -33,6 +33,7 @@ try {
   await page.waitForFunction('window.ready', { timeout: 60000 }).catch(() => { throw new Error('scene did not load:\n' + err); });
   const grab = async (t, q) => Buffer.from((await page.evaluate((t, q) => window.grab(t, q), t, q)).split(',')[1], 'base64');
   const pick = args.indexOf('--stills');
+  const layout = story.style === 'sour' ? await page.evaluate(() => window.audit()) : []; console.log(layout.length ? 'LAYOUT: ' + layout.slice(0, 14).join(' | ') : 'layout is clean');
   if (pick >= 0 || args.includes('--sheet')) {
     const n = Number(args[args.indexOf("--sheet") + 1]) || 18, times = pick >= 0 ? args[pick + 1].split(',').map(Number) : Array.from({ length: n }, (_, i) => +(duration * (i + .5) / n).toFixed(2));
     const d = path.join(work, 'stills'); fs.rmSync(d, { recursive: true, force: true }); fs.mkdirSync(d);

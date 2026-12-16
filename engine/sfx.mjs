@@ -22,6 +22,21 @@ export const SFX = {
   whoosh:() => { let y = 0; return make(.6, t => { const k = .04 + .4 * Math.sin(Math.PI * t / .6) ** 2; y += k * (noise() - y); return y * Math.sin(Math.PI * t / .6) ** 2; }); },
   rise:  () => { let p = 0; return make(1, t => { p += (140 + 900 * t * t) / SR; return (Math.sin(2 * Math.PI * p) * .4 + noise() * .15) * t * t; }); },
   lock:  () => { const f = lp(.4); return make(.5, t => f(noise()) * Math.exp(-t * 70) + (tone(t, 523, 9) + tone(t, 787, 12) + tone(t, 1310, 16)) * .22); },
+  // --- things you can touch: close to the mic, no room ---
+  key:   () => { const v = .8 + Math.abs(noise()) * .5, f = lp(.45); return make(.11, t => (f(noise()) * Math.exp(-t * 210) * 1.3 + Math.sin(2 * Math.PI * 1850 * v * t) * Math.exp(-t * 170) * .25 + (t > .052) * (f(noise()) * Math.exp(-(t - .052) * 260) * .55)) * v); },
+  flip:  () => { const f = lp(.3), v = .85 + Math.abs(noise()) * .3; return make(.17, t => f(noise()) * Math.sin(Math.PI * Math.min(1, t / .09)) * .55 + (t > .085) * (f(noise()) * Math.exp(-(t - .085) * 130) * 1.4 + tone(Math.max(0, t - .085), 240 * v, 70) * .6)); },
+  toggle:() => { const f = lp(.5); return make(.16, t => f(noise()) * Math.exp(-t * 240) + tone(t, 1300, 130) * .4 + (t > .06) * (f(noise()) * Math.exp(-(t - .06) * 170) * 1.3 + tone(Math.max(0, t - .06), 760, 75) * .6)); },
+  latch: () => { const f = lp(.35); return make(.34, t => f(noise()) * Math.exp(-t * 130) * 1.2 + (t > .1) * (f(noise()) * Math.exp(-(t - .1) * 75) * 1.5 + tone(Math.max(0, t - .1), 310, 22) * .5 + tone(Math.max(0, t - .1), 655, 28) * .25)); },
+  shutter:() => { const f = lp(.55); return make(.15, t => [0, .03, .078].reduce((s, o, i) => s + (t > o) * f(noise()) * Math.exp(-(t - o) * [260, 190, 150][i]) * [1, .7, 1.2][i], 0) + tone(t, 2400, 190) * .2); },
+  slide: () => { let a = 0, b = 0; return make(.3, t => { a += .4 * (noise() - a); b += .1 * (a - b); return (a - b) * Math.sin(Math.PI * t / .3) ** .7 * (.75 + .25 * Math.sin(t * 330)) * .9; }); },
+  crumple:() => { const f = lp(.5); let e = 0; return make(.6, (t, i) => { if (i % 210 === 0 && Math.abs(noise()) > .45) e = .5 + Math.abs(noise()) * .7; e *= .991; return f(noise()) * e * Math.sin(Math.PI * Math.min(1, t / .6)) ** .5; }); },
+  tape:  () => { const f = lp(.6); let g = 0; return make(.42, (t, i) => { if (i % Math.floor(330 - t * 420) === 0) g = 1; g *= .985; return f(noise()) * g * (.6 + t) * Math.min(1, (.42 - t) * 22); }); },
+  rubber:() => { let p = 0; return make(.2, t => { p += (170 + 210 * Math.exp(-t * 22)) / SR; return (Math.sin(2 * Math.PI * p) * .8 + noise() * Math.exp(-t * 320) * .5) * Math.exp(-t * 19); }); },
+  coin:  () => make(.6, t => [2637, 3951, 5310, 6890].reduce((s, h, i) => s + Math.sin(2 * Math.PI * h * t + i) * Math.exp(-t * (9 + i * 5)), 0) * .17 + noise() * Math.exp(-t * 500) * .5),
+  glass: () => make(.5, t => [1720, 2890, 4410, 6120].reduce((s, h, i) => s + Math.sin(2 * Math.PI * h * t) * Math.exp(-t * (12 + i * 7)), 0) * .18 + noise() * Math.exp(-t * 420) * .35),
+  wood:  () => { const f = lp(.28); return make(.2, t => f(noise()) * Math.exp(-t * 150) * 1.4 + tone(t, 420, 48) * .7 + tone(t, 985, 80) * .3); },
+  servo: () => { let p = 0; return make(.42, t => { p += (190 + 120 * Math.sin(Math.PI * t / .42)) / SR; return ((p % 1) - .5) * .22 * Math.min(1, t * 40, (.42 - t) * 30) + noise() * .05 * Math.sin(Math.PI * t / .42); }); },
+  scan:  () => { let p = 0; return make(.3, t => { p += (900 + 2600 * t / .3) / SR; return Math.sin(2 * Math.PI * p) * .22 * Math.sin(Math.PI * t / .3) + noise() * .05; }); },
   // --- cuts ---
   suck:  () => { let y = 0; return make(.5, t => { const q = t / .5; y += (.02 + .5 * q * q) * (noise() - y); return y * q * q * 1.3 + Math.sin(2 * Math.PI * (60 * t + 160 * t * t)) * q * q * .35; }); },
   boom:  () => { const f = lp(.05); return make(1.5, t => Math.tanh(Math.sin(2 * Math.PI * (33 * t + 9 * (1 - Math.exp(-t * 11)))) * Math.exp(-t * 3) * 1.6 + f(noise()) * Math.exp(-t * 7) * 2)); },
@@ -73,7 +88,7 @@ export function mix(total, voice, sounds, bed = 0, score = null) {
   room(L, R); if (bed) { const dark = typeof bed === 'object', b = dark ? dread(total) : hum(total); if (dark) bed = bed.dread; for (let i = 0; i < n; i++) { const x = b[i] * bed * Math.min(1, i / SR * 3, (n - i) / SR * 1.5); L[i] += x; R[i] += x; } }
   const m = score && music(total, score), depth = score?.duck ?? 12;
   let env = 0, sv = 0, sr = 0; const up = 1 - Math.exp(-1 / (.012 * SR)), down = 1 - Math.exp(-1 / (.2 * SR)), out = new Float32Array(n * 2);
-  for (let i = 0; i < n; i++) { const x = Math.abs(say[i]); env += (x > env ? up : down) * (x - env); const gf = 1 / (1 + 55 * env), gm = 1 / (1 + depth * env), l = L[i] * gf + (m ? m[0][i] * gm : 0), r = R[i] * gf + (m ? m[1][i] * gm : 0);
+  for (let i = 0; i < n; i++) { const x = Math.abs(say[i]); env += (x > env ? up : down) * (x - env); const gf = 1 / (1 + 40 * env), gm = 1 / (1 + depth * env), l = L[i] * gf + (m ? m[0][i] * gm : 0), r = R[i] * gf + (m ? m[1][i] * gm : 0);
     if (env > .03) { sv += say[i] ** 2; sr += (l * l + r * r) / 2; } out[i * 2] = Math.tanh(say[i] + l); out[i * 2 + 1] = Math.tanh(say[i] + r); }
   out.margin = 10 * Math.log10(sv / (sr || 1e-9)); return out;
 }
